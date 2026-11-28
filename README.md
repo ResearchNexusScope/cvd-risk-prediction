@@ -59,7 +59,8 @@ circular label; `prepare_data.py` is the corrected pipeline for regeneration.
 
 ## Reproducibility
 
-- No `requirements.txt`/lockfile; cell 1 pip-installs unpinned. Pin for real runs.
+- `requirements.txt` provides **minimum** pins (not a full lock); cell 1 also pip-installs.
+  For real runs, install `requirements.txt` then `pip freeze` (or `uv lock`) to lock.
 - `random_state=42` / `seed=42`; CPU-vs-CUDA TabNet results can differ slightly.
 - No persistent `.paper/` manuscript in this repo.
 
