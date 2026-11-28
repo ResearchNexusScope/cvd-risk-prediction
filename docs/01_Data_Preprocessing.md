@@ -19,6 +19,8 @@ model can partly **reconstruct the rule**. ~99% accuracy is partly tautological.
 Consequences:
 - `prepare_data.py --target heart_disease` builds a **non-circular** binary task on the
   **observed** `Heart_Disease` flag (and drops it from X). Recommended for any real claim.
+  Note it emits **binary** artifacts (`n_classes=2`); the 3-class consolidated notebook is
+  not a drop-in and would need adapting (`num_class=2`, drop class-`'2'`/High cells).
 - `--target risk` (default) reproduces the 3-class label; `--drop-leakage-features`
   (default) removes every feature used to construct it from X and runs `leakage_audit()`.
   It still is **not** an independently observed outcome. For that you need a separate

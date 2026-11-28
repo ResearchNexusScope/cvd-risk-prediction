@@ -30,7 +30,9 @@ CIRCULARITY (read this)
 `Alcohol_Consumption`. `Heart_Disease` is dropped from X, but the rest stay.
 ~99% accuracy on `--target risk` is therefore partly TAUTOLOGICAL. There is no
 independently observed outcome in this dataset. For a defensible claim either:
-  (a) use `--target heart_disease` (observed, non-circular), or
+  (a) use `--target heart_disease` (observed, non-circular) — NOTE this emits BINARY
+      artifacts (n_classes=2); the consolidated 3-class notebook would need adapting
+      (num_class=2, drop class-'2'/High cells). It is not a drop-in for `--target risk`. or
   (b) obtain an independent outcome column (e.g. future cardiovascular event).
 `--drop-leakage-features` removes deterministic reconstruction but does NOT make
 `Risk_Level` an independent label. See `leakage_audit()` output.
@@ -247,9 +249,15 @@ def prepare(
 
     X = data.drop(columns=[c for c in drop_cols if c in data.columns])
     if drop_leakage_features:
-        extra = [c for c in (construction_features + LEAKAGE_DERIVED_FEATURES)
-                 if c in X.columns and c != y.name]
-        X = X.drop(columns=[c for c in extra if c in X.columns], errors='ignore')
+        # Drop everything used to build THIS target. For 'risk' also drop engineered
+        # features that embed those construction features. For 'heart_disease' the
+        # only leakage source is Heart_Disease itself (already dropped); smoking/
+        # alcohol/BMI/etc. are legitimate predictors and are kept.
+        if target == 'risk':
+            to_drop = construction_features + LEAKAGE_DERIVED_FEATURES
+        else:
+            to_drop = construction_features
+        X = X.drop(columns=[c for c in to_drop if c in X.columns], errors='ignore')
 
     # numeric cast; any engineered NaN filled AFTER split (train-fitted medians)
     for col in X.columns:
