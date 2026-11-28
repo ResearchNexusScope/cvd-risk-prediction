@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+# scratch outputs (paper_plots/ and preprocessed/ are committed artefacts; leave those in)
+test_generated.ipynb

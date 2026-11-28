@@ -1,30 +1,70 @@
 # Life-style Based Cardiovascular Disease Detection
 
-This repository contains the codebase for early cardiovascular risk prediction in young patients with Type 2 Diabetes Mellitus (T2DM). The project uses structured clinical, metabolic, and lifestyle data to train and evaluate various machine learning and deep learning models, focusing on TabNet for interpretable sequential attention.
+Codebase for early cardiovascular risk prediction in young patients with Type 2 Diabetes
+Mellitus (T2DM). Structured clinical, metabolic, and lifestyle data train/evaluate several
+ML and deep-learning models, emphasizing **TabNet** sequential attention.
 
-View comprehensive_model_comparison.ipynb for the final results.
+## ⚠️ Read first: scientific validity
+
+- **The 3-class target is constructed and circular.** `Risk_Level` (Low/Moderate/High) is
+  built from features that stay in X. ~99% accuracy is partly tautological; there is no
+  independently observed outcome. See `docs/01_Data_Preprocessing.md`.
+- **Headline metric** is binary **High-risk vs rest AUC (~0.79)**, not multi-class OvR
+  AUC (~0.92); **High-risk recall is ~4–29%** on 136 test positives.
+- **"Better TabNet" is not shown to beat Random Forest**, which is ~1000× faster.
+- **No SMOTE** on saved data (earlier claim was false); class weights are used.
+- **`v1/model_tabnet.ipynb` fine-tuning uses test-set tuning**; the **consolidated notebook
+  is leakage-free**. `plots/` scraped from `v1` is biased.
+- Not a validated clinical decision-support tool.
+
+## Final results
+
+**`comprehensive_model_comparison.ipynb`** — 5 models, leakage-free **5×2 repeated CV +
+Nemenyi**, corrected High-risk AUC, **Brier + ECE calibration**, `paper_plots/`. Generated
+from **`v1/build_notebook.py`**. Runs on **CPU or CUDA** (auto-detected). Outputs currently
+cleared; **re-run to regenerate**. Requires `scikit-posthocs`, `pytorch-tabnet`, etc.
+(cell 1 installs). **No saved model artifacts.**
+
+```powershell
+%pip install xgboost pytorch-tabnet shap scikit-posthocs matplotlib seaborn scikit-learn pandas numpy nbconvert
+jupyter nbconvert --to notebook --execute --inplace comprehensive_model_comparison.ipynb
+```
+
+## Preprocessing (corrected source-of-truth)
+
+**`prepare_data.py`** — reproducible pipeline; leakage-free ordering (split-first,
+train-only imputation + scaling); no SMOTE; class weights; `leakage_audit`; saved
+`pipeline_meta.json`. Requires raw `dataset_under_40.csv` (**not committed**).
+
+```powershell
+python prepare_data.py dataset_under_40.csv --out-dir preprocessed              # 3-class circular 'risk'
+python prepare_data.py dataset_under_40.csv --target heart_disease              # NON-circular observed label
+python -m pytest test_prepare_data.py                                           # synthetic-data tests
+```
+
+`v1/preprocessing.ipynb` is the original exploratory notebook (known issues; superseded).
+Shipped `preprocessed/*.csv` were produced by `v1/preprocessing.ipynb` and retain the
+circular label; `prepare_data.py` is the corrected pipeline for regeneration.
 
 ## Project Structure
 
-The repository is organized into data preprocessing, model training notebooks, and evaluation scripts:
+- **Data:** `preprocessed/` (X/y splits, scaler, feature_names, class_weights, pipeline_meta)
+- **Consolidated model+eval:** `comprehensive_model_comparison.ipynb`, `v1/build_notebook.py`, `paper_plots/`
+- **Legacy `v1/`** (note: notebooks live in `v1/`, not repo root):
+  - `v1/preprocessing.ipynb`
+  - `v1/model_random_forest.ipynb`, `v1/model_svm.ipynb`, `v1/model_xgboost.ipynb`, `v1/model_tabnet.ipynb`
+  - `v1/better_tabnet.py`
+  - `v1/create_comparison_graphs.py`, `v1/create_advanced_graphs.py` → `plots/`
+- `models/` directory referenced previously is **not** in the repo.
 
-- **Data Preprocessing**
-  - `preprocessing.ipynb`: The core notebook that handles feature engineering, Z-score normalization, data splitting, and synthetic data generation (SMOTE) to handle class imbalances.
-- **Model Implementations**
-  - `model_random_forest.ipynb`: Implementation and evaluation of the Random Forest classifier.
-  - `model_svm.ipynb`: Implementation and evaluation of the Support Vector Machine (SVM) classifier.
-  - `model_xgboost.ipynb`: Implementation and evaluation of the XGBoost classifier.
-  - `model_tabnet.ipynb`: Implementation of the baseline TabNet architecture.
-  - `better_tabnet.py`: A specialized Python script containing a fine-tuned TabNet model architecture with optimized hyperparameters (increased decision steps, expanded attention dimensions, etc.) specifically designed to maximize performance on this dataset.
-- **Evaluation & Visualization**
-  - `create_comparison_graphs.py`: Script to aggregate performance metrics (Accuracy, F1-Score, ROC-AUC) across all trained models and generate visual comparisons.
-- **Directories**
-  - `models/`: Stores saved, trained model weights for inference.
-  - `plots/`: Contains generated visualizations, confusion matrices, and ROC curves.
-  - `preprocessed/`: Contains the cleaned and processed datasets ready for model consumption.
+## Reproducibility
+
+- No `requirements.txt`/lockfile; cell 1 pip-installs unpinned. Pin for real runs.
+- `random_state=42` / `seed=42`; CPU-vs-CUDA TabNet results can differ slightly.
+- No persistent `.paper/` manuscript in this repo.
 
 ## Documentation
-For more detailed information regarding the individual components of this pipeline, please refer to the files in the `docs/` folder:
-- [01 Data Preprocessing](docs/01_Data_Preprocessing.md)
-- [02 Model Training](docs/02_Model_Training.md)
-- [03 Evaluation and Results](docs/03_Evaluation.md)
+
+- [01 Data Preprocessing](docs/01_Data_Preprocessing.md) (target circularity, no SMOTE, ordering, `prepare_data.py`)
+- [02 Model Training](docs/02_Model_Training.md) (v1 paths, SVM naming, test-set tuning)
+- [03 Evaluation and Results](docs/03_Evaluation.md) (metric definitions, calibration, significance, honest claims)

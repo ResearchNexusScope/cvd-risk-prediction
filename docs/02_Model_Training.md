@@ -1,33 +1,41 @@
 # 02. Model Training
 
-This project implements multiple machine learning models to establish baselines and ultimately highlight the advantages of a deep learning-based sequential attention network (TabNet).
+Models compare baselines against TabNet. **Note:** on this project's own results, **Random
+Forest is at least as accurate as either TabNet and ~1000× faster**, and no model
+significantly outperforms it (Nemenyi). The narrative of deep-learning superiority is not
+supported. See `docs/03_Evaluation.md`.
+
+The **authoritative comparison is `comprehensive_model_comparison.ipynb`**, generated from
+`v1/build_notebook.py`. The `v1/` notebooks below are an earlier, smaller pipeline.
 
 ## Baseline Machine Learning Models
 
-The following traditional machine learning models are implemented in their respective Jupyter Notebooks. They consume the processed tabular data and output predicted risk categories.
-
-1. **Random Forest (`model_random_forest.ipynb`)**
-   - An ensemble learning method leveraging multiple decision trees.
-   - Robust against overfitting and serves as a strong traditional baseline for tabular classification.
-
-2. **Support Vector Machine (`model_svm.ipynb`)**
-   - Implements a hyperplane-based classification strategy.
-   - Relies heavily on the Z-score normalization applied during preprocessing.
-
-3. **XGBoost (`model_xgboost.ipynb`)**
-   - An optimized distributed gradient boosting library.
-   - Highly performant on structured tabular data, making it a critical benchmark against the deep learning model.
+1. **Random Forest (`v1/model_random_forest.ipynb`)**
+   - Ensemble of decision trees; strong baseline for tabular data.
+2. **SVM-linear (`v1/model_svm.ipynb`)**
+   - **Not a kernel SVM.** It is `SGDClassifier(loss='modified_huber')`, a *linear*
+     approximation. (In the consolidated notebook this model is labelled "SVM".)
+   - Relies on the Z-score normalisation applied in preprocessing.
+3. **XGBoost (`v1/model_xgboost.ipynb`)**
+   - Gradient boosting; CPU-or-CUDA; highly performant on tabular data.
 
 ## Deep Learning Models
 
-1. **TabNet Baseline (`model_tabnet.ipynb`)**
-   - An initial implementation of the TabNet classifier.
-   - Features a sequential attention mechanism that dynamically selects the most relevant features at each decision step, enhancing interpretability without sacrificing predictive power.
+1. **TabNet Baseline (`v1/model_tabnet.ipynb`)**
+   - TabNet classifier; sequential attention; interpretable feature masks.
+2. **"Better" / Fine-Tuned TabNet (`v1/better_tabnet.py`)**
+   - Larger capacity (`n_d=n_a=64`, `n_steps=5`, `mask_type='entmax'`, `lambda_sparse=1e-4`),
+     batch 1024; early stopping.
+   - **Known issue in `v1/model_tabnet.ipynb` fine-tuning (test-set tuning):** it early-stops
+     and selects best epoch on `eval_set=[(X_test, y_test)]`, then reports accuracy on the
+     same test set, and `v1/create_comparison_graphs.py` scrapes those "Fine-tuned" numbers.
+     Treat `v1` fine-tuned TabNet results as **not** unbiased. **The consolidated notebook
+     is leakage-free** — it early-stops on the separate `X_val`, never `X_test`.
 
-2. **Fine-Tuned TabNet (`better_tabnet.py`)**
-   - Contains a highly optimized configuration of the TabNet architecture.
-   - Key hyperparameter adjustments include:
-     - Increased decision steps (T).
-     - Expanded attention dimensions (nd/na).
-     - Adjusted feature reuse coefficient to penalize redundant feature selection.
-   - This script trains the final, most accurate model and handles hyperparameter scheduling (e.g., StepLR) and early stopping to prevent overfitting.
+## Notes
+
+- Original docs referenced `preprocessing.ipynb`, `model_*.ipynb`, `better_tabnet.py`, and
+  `create_comparison_graphs.py` at repo root; these actually live in `v1/`.
+- Consolidated notebook uses `RepeatedStratifiedKFold(5×2)`, leakage-free inner early-stop,
+  CPU-or-CUDA, seeds=42. **No model artifacts are saved** in `v1` `models/`; the `models/`
+  directory referenced in `README.md` is not in the repo.
