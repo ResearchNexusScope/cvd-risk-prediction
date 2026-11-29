@@ -176,3 +176,30 @@ def test_reproducible_and_meta_saved(tmp_path):
     assert meta['smote_applied'] is False
     assert meta['n_features'] == len(meta['feature_names'])
     assert (tmp_path / 'a' / 'scaler.pkl').exists()
+
+
+def test_extra_labels_ignored_and_smoking_penalized(tmp_path):
+    df = make_synthetic(400)
+    df['Risk_Level'] = (df['Heart_Disease'] == 'Yes').astype(int)
+    df['patient_id'] = np.arange(len(df))
+    csv = tmp_path / 'raw.csv'
+    df.to_csv(csv, index=False)
+    result = pp.prepare(csv, tmp_path / 'out', target='heart_disease')
+    assert 'Risk_Level' not in result.feature_names
+    assert 'patient_id' not in result.feature_names
+    pair = df.iloc[:1].copy()
+    pair['Smoking_History'] = 'No'
+    nonsmoker = pp.engineer_features(pair)['Lifestyle_Score'].iloc[0]
+    pair['Smoking_History'] = 'Yes'
+    assert pp.engineer_features(pair)['Lifestyle_Score'].iloc[0] == nonsmoker - 1
+
+
+def test_nonfinite_and_empty_numeric_columns_imputed(tmp_path):
+    df = make_synthetic(400)
+    df['Fruit_Consumption'] = np.nan
+    df.loc[:20, 'Weight_(kg)'] = 0
+    csv = tmp_path / 'raw.csv'
+    df.to_csv(csv, index=False)
+    result = pp.prepare(csv, tmp_path / 'out', target='heart_disease')
+    for X in [result.X_train, result.X_val, result.X_test]:
+        assert np.isfinite(X.to_numpy(dtype=float)).all()

@@ -14,7 +14,7 @@ UPSTREAM FIXES vs v1/preprocessing.ipynb
    but wrong in general.)
 2. NON-CIRCULAR TARGET OPTION. `--target heart_disease` predicts the OBSERVED
    `Heart_Disease` flag (not a constructed score) and drops it from X. The
-   default `--target risk` keeps the 3-class `Risk_Level`, but it is a
+   explicit `--target risk` keeps the 3-class `Risk_Level`, but it is a
    deterministic function of retained features (see CIRCULARITY below).
 3. LEAKAGE AUDIT. `--drop-leakage-features` removes every feature used to
    construct the label from X; `leakage_audit()` verifies no retained feature
@@ -135,7 +135,7 @@ def engineer_features(data: pd.DataFrame) -> pd.DataFrame:
                        'Within the past 5 years': 1, '5 or more years ago': 0.2, 'Never': 0}
     data['Checkup_Frequency'] = data['Checkup'].replace(checkup_mapping)
     exercise_mapping = {'Yes': 1, 'No': 0}
-    smoking_mapping = {'Yes': -1, 'No': 0}
+    smoking_mapping = {'Yes': 1, 'No': 0}
     data['Lifestyle_Score'] = (data['Exercise'].replace(exercise_mapping)
                                - data['Smoking_History'].replace(smoking_mapping)
                                + data['Fruit_Consumption'] / 10
@@ -213,7 +213,7 @@ def leakage_audit(X: pd.DataFrame, y: pd.Series, construction_features: list[str
 def prepare(
     data_path: str | Path,
     out_dir: str | Path = 'preprocessed',
-    target: str = 'risk',                 # 'risk' | 'heart_disease'
+    target: str = 'heart_disease',                 # 'risk' | 'heart_disease'
     drop_leakage_features: bool = True,
     random_state: int = RANDOM_STATE,
     test_size: float = 0.30,
@@ -243,7 +243,19 @@ def prepare(
 
     raw_file_sha256 = hashlib.sha256(data_path.read_bytes()).hexdigest()
 
-    data = encode(engineer_features(raw))
+    # Ignore extra columns, including precomputed labels, IDs and outcome proxies.
+    raw_columns = ['Heart_Disease', 'Diabetes', 'Skin_Cancer', 'Other_Cancer',
+                   'Depression', 'Arthritis', 'Smoking_History', 'Exercise',
+                   'General_Health', 'BMI', 'Age_Category', 'Sex', 'Checkup',
+                   'Height_(cm)', 'Weight_(kg)', 'Alcohol_Consumption',
+                   'Fruit_Consumption', 'Green_Vegetables_Consumption', 'FriedPotato_Consumption']
+    missing = sorted(set(raw_columns) - set(raw.columns))
+    if missing:
+        raise ValueError(f'Missing required columns: {missing}')
+    if not raw['Heart_Disease'].isin(['Yes', 'No']).all():
+        raise ValueError('Heart_Disease must contain only observed Yes/No labels')
+    ignored_columns = sorted(set(raw.columns) - set(raw_columns))
+    data = encode(engineer_features(raw[raw_columns]))
 
     if target == 'heart_disease':
         # NON-CIRCULAR: predict observed Heart_Disease; drop it from X.
@@ -283,7 +295,10 @@ def prepare(
         X_temp, y_temp, test_size=val_frac_of_temp, random_state=random_state, stratify=y_temp)
 
     num_present = [c for c in NUMERICAL_COLS if c in X_train.columns]
-    train_medians = X_train[num_present].median(numeric_only=True)
+    X_train = X_train.replace([np.inf, -np.inf], np.nan)
+    X_val = X_val.replace([np.inf, -np.inf], np.nan)
+    X_test = X_test.replace([np.inf, -np.inf], np.nan)
+    train_medians = X_train[num_present].median(numeric_only=True).fillna(0)
 
     def impute_scale(df, scaler=None, fit=False):
         df = df.copy()
@@ -313,6 +328,8 @@ def prepare(
         'raw_data_path': str(data_path),
         'raw_file_sha256': raw_file_sha256,
         'raw_shape': list(raw_shape),
+        'ignored_input_columns': ignored_columns,
+        'preprocessing_version': 2,
         'n_duplicates_removed': n_duplicates_removed,
         'target': target,
         'n_classes': n_classes,
@@ -355,7 +372,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('data_path', help='raw CSV, e.g. dataset_under_40.csv (NOT committed)')
     p.add_argument('--out-dir', default='preprocessed')
-    p.add_argument('--target', choices=['risk', 'heart_disease'], default='risk')
+    p.add_argument('--target', choices=['risk', 'heart_disease'], default='heart_disease')
     p.add_argument('--no-drop-leakage-features', action='store_true')
     p.add_argument('--random-state', type=int, default=RANDOM_STATE)
     p.add_argument('--under-40', action='store_true',

@@ -45,25 +45,17 @@ PREPROCESS_FIT = {'RandomForestClassifier': 'class_weight', 'CatBoostClassifier'
 
 def load_split(out_dir, split):
     X = pd.read_csv(Path(out_dir) / f'X_{split}.csv').values.astype(np.float32)
-    y = pd.read_csv(Path(out_dir) / f'y_{split}.csv').squeeze().values.astype(int)
+    y = pd.read_csv(Path(out_dir) / f'y_{split}.csv').iloc[:, 0].to_numpy(dtype=int)
     return X, y
 
 
-def best_f1_threshold(y, prob):
-    """Pick threshold on THIS split only (use validation, never test)."""
-    ts = np.unique(np.quantile(prob, np.linspace(0, 1, 501))); bt, bf = 0.5, -1.0
-    for t in ts:
-        pred = (prob > t).astype(int)
-        tp = int(((pred == 1) & (y == 1)).sum()); fp = int(((pred == 1) & (y == 0)).sum()); fn = int(((pred == 0) & (y == 1)).sum())
-        p = tp / (tp + fp) if tp + fp else 0.0; r = tp / (tp + fn) if tp + fn else 0.0; f = 2 * p * r / (p + r) if p + r else 0.0
-        if f > bf: bf, bt = f, float(t)
-    return bt
+from decision_threshold import best_f1_threshold
 
 
 def evaluate(name, p_va, p_te, yva, yte):
-    thr = best_f1_threshold(yva, p_va); pred = (p_te > thr).astype(int)
+    thr = best_f1_threshold(yva, p_va); pred = (p_te >= thr).astype(int)
     pr_auc = average_precision_score(yte, p_te); roc = roc_auc_score(yte, p_te); brier = brier_score_loss(yte, p_te)
-    p, r, f, s = precision_recall_fscore_support(yte, pred, labels=[0, 1]); cm = confusion_matrix(yte, pred)
+    p, r, f, s = precision_recall_fscore_support(yte, pred, labels=[0, 1], zero_division=0); cm = confusion_matrix(yte, pred, labels=[0, 1])
     tn, fp, fn, tp = cm[0, 0], cm[0, 1], cm[1, 0], cm[1, 1]
     print(f'{name:24s} PR-AUC={pr_auc:.4f} ROC={roc:.4f} Brier={brier:.5f} '
           f't={thr:.3f} P={p[1]:.4f} R={r[1]:.4f} F1={f[1]:.4f} TP={tp} FP={fp} FN={fn} acc={accuracy_score(yte,pred):.4f}')
@@ -78,6 +70,8 @@ def main():
     args = ap.parse_args()
 
     Xtr, ytr = load_split(args.out_dir, 'train'); Xva, yva = load_split(args.out_dir, 'val'); Xte, yte = load_split(args.out_dir, 'test')
+    if any(set(np.unique(y)) != {0, 1} for y in (ytr, yva, yte)):
+        raise ValueError('This ensemble requires binary 0/1 labels in every split')
     print(f'train={len(ytr)} val={len(yva)} test={len(yte)} test_pos={int(yte.sum())} prev={yte.mean():.4f}\n')
 
     members = []; proba_va = []; proba_te = []
@@ -90,8 +84,13 @@ def main():
     cb_kw = {}
     if args.class_weight:
         cb_kw['auto_class_weights'] = 'Balanced'
-    cb = CatBoostClassifier(iterations=400, learning_rate=0.05, depth=6, random_state=42, verbose=0, **cb_kw)
-    cb.fit(Xtr, ytr, eval_set=(Xva, yva), early_stopping_rounds=20, verbose=0)
+    cb = CatBoostClassifier(iterations=400, learning_rate=0.05, depth=6, random_state=42, verbose=0, allow_writing_files=False, **cb_kw)
+    # Reserve external validation exclusively for threshold selection.
+    from sklearn.model_selection import train_test_split
+    Xfit, Xstop, yfit, ystop = train_test_split(Xtr, ytr, test_size=0.15, stratify=ytr, random_state=42)
+    cb.fit(Xfit, yfit, eval_set=(Xstop, ystop), early_stopping_rounds=20, verbose=0)
+    cb = CatBoostClassifier(iterations=cb.best_iteration_ + 1, learning_rate=0.05, depth=6,
+                            random_state=42, verbose=0, allow_writing_files=False, **cb_kw).fit(Xtr, ytr)
     members.append(('CatBoost', cb)); evaluate('CatBoost', cb.predict_proba(Xva)[:, 1], cb.predict_proba(Xte)[:, 1], yva, yte)
     proba_va.append(cb.predict_proba(Xva)[:, 1]); proba_te.append(cb.predict_proba(Xte)[:, 1])
 
@@ -107,7 +106,9 @@ def main():
     print('\nNOTE: blend = simple probability average, NOT rigorous out-of-fold. Class weighting:', args.class_weight)
 
     Path(args.save).parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({'members': members, 'members_blend': True}, args.save)
+    joblib.dump({'members': members, 'members_blend': True, 'n_classes': 2,
+                 'threshold': best_f1_threshold(yva, p_va), 'pos_label': 1,
+                 'negative_label': 0, 'threshold_operator': '>='}, args.save)
     print('saved ->', args.save)
 
 

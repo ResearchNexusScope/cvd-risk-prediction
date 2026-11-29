@@ -19,7 +19,24 @@ from sklearn.utils.class_weight import compute_class_weight
 from tabm import TabM
 
 
-class TabMClassifier(BaseEstimator, ClassifierMixin):
+def focal_cross_entropy(logits, targets, weight=None, gamma=1.5):
+    # Focusing uses the true-class probability BEFORE applying class weights.
+    ce = F.cross_entropy(logits, targets, reduction='none')
+    terms = (1.0 - torch.exp(-ce)).pow(gamma) * ce
+    if weight is None:
+        return terms.mean()
+    sample_weights = weight[targets]
+    return (terms * sample_weights).sum() / sample_weights.sum()
+
+
+def initialize_binary_prior(output, prevalence):
+    log_odds = float(np.log(prevalence / (1.0 - prevalence)))
+    with torch.no_grad():
+        output.bias.zero_()
+        output.bias[..., 1] = log_odds
+
+
+class TabMClassifier(ClassifierMixin, BaseEstimator):
     def __init__(
         self,
         n_blocks: int = 3,
@@ -111,21 +128,27 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
 
         self.device_ = self.device or ('cuda' if torch.cuda.is_available() else 'cpu')
 
-        # class weights (on mapped labels)
+        if self.loss not in {'ce', 'focal'} or self.early_stop_metric not in {'logloss', 'pr_auc'}:
+            raise ValueError('Unsupported loss or early_stop_metric')
+        if n_out < 2 or (self.early_stop_metric == 'pr_auc' and n_out != 2):
+            raise ValueError('Classification requires two classes; pr_auc supports binary targets only')
+        if self.max_epochs < 1 or self.batch_size < 1 or self.patience < 1 or self.focal_gamma < 0:
+            raise ValueError('Invalid training parameters')
+        if self.class_weight not in {None, 'balanced'}:
+            raise ValueError('class_weight must be None or balanced')
+
+        # inner stratified holdout for early stopping (outer fold untouched)
+        # Reject insufficient data instead of silently early-stopping on training data.
+        Xtr, Xva, ytr, yva = train_test_split(
+            X, y_mapped, test_size=self.val_frac, stratify=y_mapped,
+            random_state=self.random_state)
+        if len(np.unique(ytr)) != n_out or len(np.unique(yva)) != n_out:
+            raise ValueError('Every class must occur in training and early-stopping splits')
         if self.class_weight == 'balanced':
-            cw = compute_class_weight('balanced', classes=np.arange(n_out), y=y_mapped)
+            cw = compute_class_weight('balanced', classes=np.arange(n_out), y=ytr)
             self._class_w = torch.tensor(cw, dtype=torch.float32, device=self.device_)
         else:
             self._class_w = None
-
-        # inner stratified holdout for early stopping (outer fold untouched)
-        can_strat = len(np.unique(y_mapped)) > 1 and min(np.bincount(y_mapped)) >= 2
-        if can_strat and len(X) > 50:
-            Xtr, Xva, ytr, yva = train_test_split(
-                X, y_mapped, test_size=self.val_frac, stratify=y_mapped,
-                random_state=self.random_state)
-        else:
-            Xtr, Xva, ytr, yva = X, X, y_mapped, y_mapped
 
         Xtr_t = torch.tensor(Xtr, device=self.device_)
         ytr_t = torch.tensor(ytr, dtype=torch.long, device=self.device_)
@@ -138,11 +161,7 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
         # wasting early epochs pushing predictions down toward a tiny positive rate
         if self.init_output_bias_to_log_odds and n_out == 2 and hasattr(self.model_.output, 'bias'):
             pi = float(np.clip(ytr.mean(), 1e-6, 1 - 1e-6))
-            b0 = float(np.log(pi / (1.0 - pi)))
-            with torch.no_grad():
-                self.model_.output.bias.zero_()
-                self.model_.output.bias[:, 1] = b0
-                self.model_.output.bias[:, 0] = -b0
+            initialize_binary_prior(self.model_.output, pi)
 
         opt = torch.optim.AdamW(self.model_.parameters(), lr=self.lr, weight_decay=self.weight_decay)
 
@@ -156,9 +175,7 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
             flat_targets = targets.unsqueeze(1).expand(Bcur, k).reshape(-1)
             if self.loss == 'focal':
                 # multiclass focal loss on raw logits, mean loss per k-head (NOT averaging preds)
-                ce = F.cross_entropy(flat_logits, flat_targets, weight=self._class_w, reduction='none')
-                p_t = torch.exp(-ce)
-                return (((1.0 - p_t) ** self.focal_gamma) * ce).mean()
+                return focal_cross_entropy(flat_logits, flat_targets, self._class_w, self.focal_gamma)
             return F.cross_entropy(flat_logits, flat_targets, weight=self._class_w)
 
         @torch.no_grad()

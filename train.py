@@ -31,31 +31,18 @@ except Exception:
 
 def load_split(out_dir: Path, split: str):
     X = pd.read_csv(out_dir / f'X_{split}.csv').values.astype(np.float32)
-    y = pd.read_csv(out_dir / f'y_{split}.csv').squeeze().values.astype(int)
+    y = pd.read_csv(out_dir / f'y_{split}.csv').iloc[:, 0].to_numpy(dtype=int)
     return X, y
 
 
-def best_f1_threshold(y, prob, pos_label):
-    """Pick threshold on THIS split to maximize F1 for pos_label (never use test!)."""
-    if len(np.unique(y)) < 2:
-        return 0.5
-    ts = np.unique(np.quantile(prob, np.linspace(0, 1, 501)))
-    best_t, best_f1 = 0.5, -1.0
-    for t in ts:
-        pred = (prob > t).astype(int)
-        tp = int(((pred == 1) & (y == 1)).sum()); fp = int(((pred == 1) & (y == 0)).sum()); fn = int(((pred == 0) & (y == 1)).sum())
-        p = tp / (tp + fp) if tp + fp else 0.0; r = tp / (tp + fn) if tp + fn else 0.0
-        f1 = 2 * p * r / (p + r) if p + r else 0.0
-        if f1 > best_f1:
-            best_f1, best_t = f1, float(t)
-    return best_t
+from decision_threshold import best_f1_threshold, positive_probability
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out_dir', help='preprocessed dir from prepare_data.py')
     ap.add_argument('--model', choices=['rf', 'xgb'], default='rf')
-    ap.add_argument('--class-weight', default=None, help='balanced | None')
+    ap.add_argument('--class-weight', default=None, choices=['balanced'], help='balanced (default: unweighted)')
     ap.add_argument('--save', default=None, help='save trained model + threshold here')
     ap.add_argument('--pos-label', type=int, default=1, help='positive class for binary metrics')
     ap.add_argument('--n-estimators', type=int, default=300)
@@ -76,9 +63,9 @@ def main():
         if cw == 'balanced':
             from sklearn.utils.class_weight import compute_class_weight
             w = compute_class_weight('balanced', classes=np.unique(ytr), y=ytr)
-            sw = np.array([w[int(y)] for y in ytr])
+            sw = np.array([dict(zip(np.unique(ytr), w))[y] for y in ytr])
         model = xgb.XGBClassifier(objective='binary:logistic' if n_classes == 2 else 'multi:softprob',
-                                  num_class=None if n_classes == 2 else n_classes, n_estimators=400,
+                                  num_class=None if n_classes == 2 else n_classes, n_estimators=args.n_estimators,
                                   learning_rate=0.05, max_depth=6, tree_method='hist', random_state=42)
         model.fit(Xtr, ytr, sample_weight=sw)
         # xgb already fit
@@ -90,20 +77,19 @@ def main():
 
 def _evaluate_and_save(model, Xtr, ytr, Xva, yva, Xte, yte, args, n_classes, prefit=True):
     pos = args.pos_label
-    proba_va = model.predict_proba(Xva); proba_te = model.predict_proba(Xte)
 
     if n_classes == 2:
-        p_va = proba_va[:, 1]; p_te = proba_te[:, 1]
+        p_va = positive_probability(model, Xva, pos); p_te = positive_probability(model, Xte, pos)
         yva_bin = (yva == pos).astype(int); yte_bin = (yte == pos).astype(int)
-        thr = best_f1_threshold(yva_bin, p_va, pos)        # tuned on VALIDATION only
-        pred_te = (p_te > thr).astype(int)
+        thr = best_f1_threshold(yva_bin, p_va)        # tuned on VALIDATION only
+        pred_te = (p_te >= thr).astype(int)
         auc = roc_auc_score(yte_bin, p_te); ap = average_precision_score(yte_bin, p_te); brier = brier_score_loss(yte_bin, p_te)
-        cm = confusion_matrix(yte_bin, pred_te)
+        cm = confusion_matrix(yte_bin, pred_te, labels=[0, 1])
         print(f'\n=== {args.model} | n_classes=2 | class_weight={args.class_weight} | threshold(tuned on val)={thr:.4f} ===')
         print(f'train={len(ytr)} val={len(yva)} test={len(yte)} | test positives={int(yte_bin.sum())} | prevalence={yte_bin.mean():.4f}')
         print(f'AUC={auc:.4f} PR-AUC={ap:.4f} Brier={brier:.5f} accuracy={accuracy_score(yte_bin,pred_te):.4f}')
         print('confusion matrix [[TN FP][FN TP]]:'); print(cm)
-        p, r, f, s = precision_recall_fscore_support(yte_bin, pred_te, labels=[0, 1])
+        p, r, f, s = precision_recall_fscore_support(yte_bin, pred_te, labels=[0, 1], zero_division=0)
         print(f'pos: precision={p[1]:.4f} recall={r[1]:.4f} F1={f[1]:.4f} | macro-F1={f.mean():.4f}')
     else:
         pred_te = model.predict(Xte)
@@ -117,7 +103,9 @@ def _evaluate_and_save(model, Xtr, ytr, Xva, yva, Xte, yte, args, n_classes, pre
         Path(args.save).parent.mkdir(parents=True, exist_ok=True)
         payload = {'model': model, 'n_classes': n_classes}
         if n_classes == 2:
-            payload['threshold'] = thr
+            payload.update(threshold=thr, pos_label=pos,
+                           negative_label=model.classes_[model.classes_ != pos][0],
+                           threshold_operator='>=')
         joblib.dump(payload, args.save)
         print('saved model ->', args.save)
 

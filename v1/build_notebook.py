@@ -10,12 +10,17 @@ def add_code(text):
 
 add_md("""# Comprehensive Model Evaluation & Visualization
 
-> **⚠️ RE-RUN REQUIRED (2026-11-26).** The previous version of this notebook (a) reported
+> **⚠️ RE-RUN REQUIRED (2026-11-30).** The previous version of this notebook (a) reported
 > multi-class one-vs-rest AUC as the headline metric and (b) early-stopped TabNet on the same
 > CV fold it later scored. Both defects are corrected in the cells below. Stored outputs were
 > cleared when the notebook was regenerated, so **no results exist yet**. Run all cells to
 > regenerate numbers and figures. It runs on CPU or CUDA (GPU much faster); cell 1 installs
 > dependencies including `scikit-posthocs`.
+
+This notebook uses the legacy **constructed, circular 3-class target**. Its CV uses
+already-preprocessed data and is exploratory, not a leakage-free clinical benchmark.
+Use `prepare_data.py --target heart_disease` and `train.py` for the observed binary outcome.
+Stored executed notebooks and plots predate these fixes.
 
 This notebook trains, evaluates, and compares 5 models for Cardiovascular Risk Prediction:
 1. Random Forest (CPU - utilizing all cores)
@@ -33,7 +38,7 @@ It also generates a suite of publication-ready visualizations in the `paper_plot
   matches the ROC/PR figures and the clinical target. The old multi-class OvR AUC (~0.92)
   averaged three one-vs-rest problems and masked weak discrimination of the minority class
   (binary AUC ~0.79).
-- Model ranking now uses **5×2 repeated stratified CV (10 blocks)**, and TabNet early stopping
+- Model ranking now uses **5×2 repeated stratified CV (10 correlated folds)**, and TabNet early stopping
   uses an inner split of each training fold, so no scored fold participates in model selection.
 - Calibration is now quantified for the High-risk target with the **Brier score** and 10-bin
   **expected calibration error (ECE)**, saved to `paper_plots/calibration_table.csv`.
@@ -68,6 +73,7 @@ from sklearn.metrics import (accuracy_score, roc_auc_score, classification_repor
                              precision_recall_curve, average_precision_score,
                              roc_curve, auc, brier_score_loss)
 from sklearn.calibration import calibration_curve
+from decision_threshold import best_f1_threshold
 
 import shap
 import scikit_posthocs as sp
@@ -114,9 +120,9 @@ add_md("""## 2. Define Models
 Here we define the 5 models.
 ### TabNet Baseline vs Better TabNet Differences:
 - **Baseline TabNet**: Smaller capacity (`n_d=32`, `n_a=32`), `ClassificationSMOTE` augmentation,
-  uniform weights (`weights=1` default — no class weighting), default `lambda_sparse=1e-4`, batch 512.
+  unweighted sampling (`weights=0`, the library default), default `lambda_sparse=1e-4`, batch 512.
 - **Better TabNet**: Larger capacity (`n_d=64`, `n_a=64`), no SMOTE augmentation,
-  **balanced class weights** (`weights=0`, High-risk weight ≈ 26.9), `lambda_sparse=1e-4`
+  **unweighted sampling** (`weights=0`), `lambda_sparse=1e-4`
   (same as the default — it is not reduced), batch 1024.
 """)
 
@@ -125,12 +131,12 @@ models = {}
 
 # 1. Random Forest (CPU)
 models['Random Forest'] = RandomForestClassifier(
-    n_estimators=300, max_depth=15, min_samples_split=5, class_weight=class_weights, n_jobs=-1, random_state=42
+    n_estimators=300, max_depth=15, min_samples_split=5, class_weight='balanced', n_jobs=-1, random_state=42
 )
 
 # 2. SVM (CPU - SGD)
 models['SVM'] = SGDClassifier(
-    loss='modified_huber', penalty='l2', alpha=0.001, class_weight=class_weights, max_iter=2000, n_jobs=-1, random_state=42
+    loss='modified_huber', penalty='l2', alpha=0.001, class_weight='balanced', max_iter=2000, n_jobs=-1, random_state=42
 )
 
 # 3. XGBoost (GPU)
@@ -163,12 +169,13 @@ trained_models = {}
 metrics_res = {}
 cv_scores = {}
 
-# 5 x 2 repeated stratified CV = 10 independent blocks for the Nemenyi test.
-# Three folds gave the post-hoc test almost no power.
+# 5 x 2 repeated stratified CV = 10 correlated folds for descriptive variability only.
+# Repeated folds are NOT independent datasets for significance testing.
 rskf = RepeatedStratifiedKFold(n_splits=5, n_repeats=2, random_state=42)
 N_BLOCKS = rskf.get_n_splits()
 
 from sklearn.base import clone
+from sklearn.utils.class_weight import compute_sample_weight
 
 for name, model in models.items():
     print(f"\\n{'='*40}\\nTraining {name}...\\n{'='*40}")
@@ -194,18 +201,18 @@ for name, model in models.items():
             if name == 'TabNet Baseline':
                 cv_model.fit(
                     X_fit, y_fit, eval_set=[(X_stop, y_stop)],
-                    eval_metric=['accuracy'], max_epochs=80, patience=15, 
+                    eval_metric=['logloss'], max_epochs=80, patience=15,
                     batch_size=512, augmentations=ClassificationSMOTE(p=0.2)
                 )
             else:
                 cv_model.fit(
                     X_fit, y_fit, eval_set=[(X_stop, y_stop)],
-                    eval_metric=['accuracy'], max_epochs=120, patience=20, 
+                    eval_metric=['logloss'], max_epochs=120, patience=20,
                     batch_size=1024, weights=0
                 )
             y_pred_val = cv_model.predict(X_v)
         elif name == 'XGBoost':
-            sample_weights_cv = np.array([class_weights[y] for y in y_tr])
+            sample_weights_cv = compute_sample_weight('balanced', y_tr)
             # eval_set is for logging only: no early_stopping_rounds is set,
             # so the outer fold is not used for model selection.
             cv_model.fit(X_tr, y_tr, sample_weight=sample_weights_cv, eval_set=[(X_v, y_v)], verbose=0)
@@ -214,24 +221,26 @@ for name, model in models.items():
             cv_model.fit(X_tr, y_tr)
             y_pred_val = cv_model.predict(X_v)
             
-        fold_accs.append(accuracy_score(y_v, y_pred_val))
+        fold_accs.append(average_precision_score(y_v == 2, cv_model.predict_proba(X_v)[:, 2]))
         
     cv_scores[name] = np.array(fold_accs)
-    print(f"CV Accuracies ({N_BLOCKS} blocks) for {name}: {cv_scores[name]}")
+    print(f"CV High-risk average precision ({N_BLOCKS} blocks) for {name}: {cv_scores[name]}")
     print(f"CV mean +/- sd: {cv_scores[name].mean():.4f} +/- {cv_scores[name].std():.4f}")
     
-    # Main Training on Full Train Set
+    X_fit_final, X_stop_final, y_fit_final, y_stop_final = train_test_split(
+        X_train, y_train, test_size=0.2, stratify=y_train, random_state=42)
+    # Main Training
     print("\\nTraining on Full Training Set...")
     if 'TabNet' in name:
         if name == 'TabNet Baseline':
             model.fit(
-                X_train, y_train, eval_set=[(X_train, y_train), (X_val, y_val)],
+                X_fit_final, y_fit_final, eval_set=[(X_fit_final, y_fit_final), (X_stop_final, y_stop_final)],
                 eval_name=['train', 'val'], eval_metric=['accuracy', 'logloss'],
                 max_epochs=80, patience=15, batch_size=512, augmentations=ClassificationSMOTE(p=0.2)
             )
         else:
             model.fit(
-                X_train, y_train, eval_set=[(X_train, y_train), (X_val, y_val)],
+                X_fit_final, y_fit_final, eval_set=[(X_fit_final, y_fit_final), (X_stop_final, y_stop_final)],
                 eval_name=['train', 'val'], eval_metric=['accuracy', 'logloss'],
                 max_epochs=120, patience=20, batch_size=1024, weights=0
             )
@@ -250,6 +259,8 @@ for name, model in models.items():
         
     trained_models[name] = model
     
+    # Validation-only High-vs-rest decision rule; multiclass argmax stays separately reported.
+    high_threshold = best_f1_threshold(y_val == 2, model.predict_proba(X_val)[:, 2])
     # Evaluation
     y_pred = model.predict(X_test)
     y_proba = model.predict_proba(X_test) if hasattr(model, 'predict_proba') else None
@@ -266,7 +277,15 @@ for name, model in models.items():
     # penalises discrimination and miscalibration together (lower is better).
     brier_val = brier_score_loss(y_test_high, y_proba[:, 2]) if y_proba is not None else np.nan
     
+    high_report = classification_report(y_test_high, y_proba[:, 2] >= high_threshold,
+                                        output_dict=True, zero_division=0)
+    print('High-vs-rest validation threshold:', high_threshold,
+          '| test precision/recall/F1:', high_report['1'])
     metrics_res[name] = {
+        'High_Threshold': high_threshold,
+        'High_Binary_Precision': high_report['1']['precision'],
+        'High_Binary_Recall': high_report['1']['recall'],
+        'High_Binary_F1': high_report['1']['f1-score'],
         'Test Acc': acc,
         'High-Risk AUC': auc_val,
         'High-Risk Brier': brier_val,
@@ -391,26 +410,13 @@ calib_df.to_csv('paper_plots/calibration_table.csv')
 """)
 
 add_code("""
-# 5. Nemenyi post-hoc test over the repeated-CV blocks
-cv_df = pd.DataFrame(cv_scores)   # 10 blocks x 5 models
-assert cv_df.shape[0] >= 5, "Need at least 5 CV blocks for a meaningful Nemenyi test"
-
-# Rank models within each block (1 = best accuracy)
-ranks = cv_df.rank(axis=1, ascending=False)
-mean_ranks = ranks.mean()
-
-pvals = sp.posthoc_nemenyi_friedman(cv_df.values)
-plt.figure(figsize=(9, 7))
-sp.sign_plot(pvals)
-plt.title(f"Nemenyi Post-Hoc Test P-Values ({cv_df.shape[0]} CV blocks)")
-plt.savefig('paper_plots/nemenyi_heatmap.png', dpi=300, bbox_inches='tight')
-plt.show()
-
-print(f"Blocks: {cv_df.shape[0]} | Models: {cv_df.shape[1]}")
-print("Mean Ranks (Lower is better):")
-print(mean_ranks.sort_values())
-print("\\nPairwise p-values:")
-print(pvals)
+# 5. Descriptive CV only: repeated folds are correlated, not independent datasets.
+cv_df = pd.DataFrame(cv_scores)
+print('High-risk average precision per fold:')
+print(cv_df)
+print(cv_df.agg(['mean', 'std']))
+print('Preprocessing was fitted before these CV folds; CV is exploratory only.')
+print('No Nemenyi p-values: repeated folds do not supply independent datasets.')
 """)
 
 add_code("""
