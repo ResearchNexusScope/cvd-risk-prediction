@@ -134,6 +134,33 @@ def test_risk_target_without_drop_keeps_features_and_flags_circularity(tmp_path)
     print('circularity audit when not dropping:', audit)
 
 
+def test_under_40_filter(tmp_path):
+    df = make_synthetic(200, seed=9)
+    # force half to under-40 ages, half to older
+    df.loc[df.sample(frac=0.5, random_state=1).index, 'Age_Category'] = '30-34'
+    df.loc[df['Age_Category'].isin(AGE_CATS) == False, 'Age_Category'] = '50-54'
+    n_under40 = int(df['Age_Category'].isin(['18-24', '25-29', '30-34', '35-39']).sum())
+    assert n_under40 < len(df)
+    csv = tmp_path / 'raw.csv'
+    df.to_csv(csv, index=False)
+    res = pp.prepare(csv, tmp_path / 'out', target='heart_disease', under_40_only=True)
+    total = len(res.X_train) + len(res.X_val) + len(res.X_test)
+    assert total == n_under40, (total, n_under40)   # only under-40 kept
+
+
+def test_compatible_column_mapping(tmp_path):
+    df = make_synthetic(200, seed=10).rename(columns={
+        'BMI': 'body_mass_index', 'Smoking_History': 'smokes', 'Heart_Disease': 'CVD',
+        'Sex': 'gender', 'Checkup': 'last_checkup'})
+    csv = tmp_path / 'raw.csv'
+    df.to_csv(csv, index=False)
+    res = pp.prepare(csv, tmp_path / 'out', target='heart_disease',
+                     column_map={'body_mass_index': 'BMI', 'smokes': 'Smoking_History',
+                                 'CVD': 'Heart_Disease', 'gender': 'Sex', 'last_checkup': 'Checkup'})
+    assert len(res.X_train) + len(res.X_val) + len(res.X_test) > 0
+    assert 'Heart_Disease' not in res.feature_names
+
+
 def test_reproducible_and_meta_saved(tmp_path):
     df = make_synthetic(400, seed=8)
     csv = tmp_path / 'raw.csv'
