@@ -218,6 +218,7 @@ def prepare(
     random_state: int = RANDOM_STATE,
     test_size: float = 0.30,
     val_frac_of_temp: float = 0.50,
+    column_map: dict | None = None,
 ) -> PrepResult:
     data_path = Path(data_path)
     out_dir = Path(out_dir)
@@ -227,6 +228,9 @@ def prepare(
     raw_shape = raw.shape
     n_duplicates_removed = int(raw.duplicated().sum())
     raw = raw.drop_duplicates()
+    if column_map:
+        # compatible-not-exact: rename source columns -> canonical names (extra cols ignored)
+        raw = raw.rename(columns={k: v for k, v in column_map.items() if k in raw.columns})
 
     raw_file_sha256 = hashlib.sha256(data_path.read_bytes()).hexdigest()
 
@@ -345,11 +349,16 @@ def main(argv=None) -> int:
     p.add_argument('--target', choices=['risk', 'heart_disease'], default='risk')
     p.add_argument('--no-drop-leakage-features', action='store_true')
     p.add_argument('--random-state', type=int, default=RANDOM_STATE)
+    p.add_argument('--map', default=None,
+                   help='JSON object mapping source column names -> canonical names '
+                        '(compatible-not-exact; extra columns ignored; category strings '
+                        'must match maps in `encode`)')
     args = p.parse_args(argv)
 
+    column_map = json.loads(args.map) if args.map else None
     res = prepare(args.data_path, args.out_dir, target=args.target,
                   drop_leakage_features=not args.no_drop_leakage_features,
-                  random_state=args.random_state)
+                  random_state=args.random_state, column_map=column_map)
     print(json.dumps(res.meta, indent=2))
     print(f"\nSaved artefacts to {args.out_dir}/")
     print("leakage_audit:", json.dumps(res.meta['leakage_audit'], indent=2))
