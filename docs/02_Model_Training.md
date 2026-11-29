@@ -1,9 +1,10 @@
 # 02. Model Training
 
-Models compare baselines against TabNet. **Note:** on this project's own results, **Random
-Forest is at least as accurate as either TabNet and ~1000× faster**, and no model
-significantly outperforms it (Nemenyi). The narrative of deep-learning superiority is not
-supported. See `docs/03_Evaluation.md`.
+Models compare baselines against TabNet. **Note:** on a leakage-free 5×2 CPU run, **Random
+Forest has the best accuracy/CV rank, is ~1000× faster, and no model significantly
+outperforms it (Nemenyi)**; RF is significantly better than Better TabNet & SVM. But
+**TabNet Baseline wins High-risk AUC + Brier + calibration**. The narrative of blanket
+deep-learning superiority is not supported. See `docs/03_Evaluation.md`.
 
 The **authoritative comparison is `comprehensive_model_comparison.ipynb`**, generated from
 `v1/build_notebook.py`. The `v1/` notebooks below are an earlier, smaller pipeline.

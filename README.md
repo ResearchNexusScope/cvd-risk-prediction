@@ -21,9 +21,10 @@ ML and deep-learning models, emphasizing **TabNet** sequential attention.
 
 **`comprehensive_model_comparison.ipynb`** — 5 models, leakage-free **5×2 repeated CV +
 Nemenyi**, corrected High-risk AUC, **Brier + ECE calibration**, `paper_plots/`. Generated
-from **`v1/build_notebook.py`**. Runs on **CPU or CUDA** (auto-detected). Outputs currently
-cleared; **re-run to regenerate**. Requires `scikit-posthocs`, `pytorch-tabnet`, etc.
-(cell 1 installs). **No saved model artifacts.**
+from **`v1/build_notebook.py`**. Runs on **CPU or CUDA** (auto-detected). Requires
+`scikit-posthocs`, `pytorch-tabnet`, etc. (cell 1 installs). A full CPU run is saved at
+`comprehensive_model_comparison.executed.ipynb` + regenerated `paper_plots/`. **No saved
+model artifacts.** Results are on **circular shipped labels** (`docs/01`).
 
 ```powershell
 %pip install xgboost pytorch-tabnet shap scikit-posthocs matplotlib seaborn scikit-learn pandas numpy nbconvert

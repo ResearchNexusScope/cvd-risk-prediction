@@ -18,9 +18,11 @@ The **consolidated notebook** (`comprehensive_model_comparison.ipynb`) reports:
   `paper_plots/calibration_table.csv`. (`brier_score_loss` was previously imported but
   unused.) High-risk calibration is expected to be poor on 136 test positives.
 - **Significance**: 5×2 repeated stratified CV → **Nemenyi** post-hoc; only blocks from a
-  leakage-free inner early-stop; note repeated blocks aren't fully independent. On the
-  original 3-fold run only RF vs SVM was significant; re-run on the 10-block version to
-  confirm. No current outputs are stored (cleared pending regeneration).
+  leakage-free inner early-stop; note repeated blocks aren't fully independent. **Leakage-
+  free 5×2 CPU run (10 blocks):** mean-rank RF 1.0 < XGB 2.8 < TabNet-Base 2.9 < Better
+  3.3 < SVM 5.0. Significant pairs: RF>SVM, RF>Better-TabNet, SVM<XGB, SVM<TabNet-Base.
+  **No model beats RF**; nothing sig. vs TabNet-Baseline. RF best accuracy, TabNet-Baseline
+  best High-risk AUC/Brier/calibration. Results in `comprehensive_model_comparison.executed.ipynb`.
 
 ## Comparison Visualization
 
@@ -43,5 +45,6 @@ High risk) on a subset. **Caveat:** interpretability is hollow when the label is
 - ~99% accuracy reflects constructed-label reconstruction + class imbalance, not clinical
   skill; **do not claim "clinical decision support"** or "trustworthy" without an
   independent outcome, external validation, and confidence intervals on a 136-positive test set.
-- **"Better TabNet" is not shown to be better** than Random Forest.
+- **"Better TabNet" is not shown to be better** than Random Forest (RF is significantly
+  better by CV, Nemenyi, accuracy, recall; Better only edges it on Brier).
 - `docs/01`'s SMOTE claim is false; `docs/02`'s "Support Vector Machine" naming is loose.
