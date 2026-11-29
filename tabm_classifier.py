@@ -29,6 +29,11 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
         arch_type: str = 'tabm',           # 'tabm' | 'tabm-mini' | 'tabm-packed'
         num_embeddings: str = 'none',      # 'none' | 'linear_relu' | 'piecewise_linear'
         d_embedding: int = 16,
+        n_bins: int = 48,                  # for piecewise_linear; bins computed on TRAIN only
+        loss: str = 'ce',                  # 'ce' | 'focal'
+        focal_gamma: float = 1.5,          # focal loss focusing parameter
+        early_stop_metric: str = 'logloss',  # 'logloss' | 'pr_auc'
+        init_output_bias_to_log_odds: bool = False,  # binary: set P(pos) bias to log(pi/(1-pi))
         lr: float = 2e-3,
         weight_decay: float = 3e-4,
         max_epochs: int = 200,
@@ -47,6 +52,11 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
         self.arch_type = arch_type
         self.num_embeddings = num_embeddings
         self.d_embedding = d_embedding
+        self.n_bins = n_bins
+        self.loss = loss
+        self.focal_gamma = focal_gamma
+        self.early_stop_metric = early_stop_metric
+        self.init_output_bias_to_log_odds = init_output_bias_to_log_odds
         self.lr = lr
         self.weight_decay = weight_decay
         self.max_epochs = max_epochs
@@ -59,18 +69,21 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
         self.verbose = verbose
 
     # -- helpers --------------------------------------------------------------
-    def _make_embeddings(self, n_features: int):
+    def _make_embeddings(self, n_features: int, X_num_train=None):
         if self.num_embeddings == 'none':
             return None
         if self.num_embeddings == 'linear_relu':
             from rtdl_num_embeddings import LinearReLUEmbeddings
             return LinearReLUEmbeddings(n_features, d_embedding=self.d_embedding)
         if self.num_embeddings == 'piecewise_linear':
-            raise NotImplementedError(
-                "piecewise_linear needs `bins` from train data; use 'linear_relu' or 'none'.")
+            from rtdl_num_embeddings import PiecewiseLinearEmbeddings, compute_bins
+            # bins computed on TRAIN only (no leakage), on raw numerical features
+            Xt = torch.tensor(np.asarray(X_num_train, dtype=np.float32))
+            bins = compute_bins(Xt, n_bins=self.n_bins)
+            return PiecewiseLinearEmbeddings(bins=bins, d_embedding=self.d_embedding, activation=False, version='B')
         raise ValueError(f"unknown num_embeddings {self.num_embeddings!r}")
 
-    def _build_model(self, n_features: int, n_out: int):
+    def _build_model(self, n_features: int, n_out: int, X_num_train=None):
         return TabM.make(
             n_num_features=n_features,
             d_out=n_out,
@@ -79,7 +92,7 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
             dropout=self.dropout,
             k=self.k,
             arch_type=self.arch_type,
-            num_embeddings=self._make_embeddings(n_features),
+            num_embeddings=self._make_embeddings(n_features, X_num_train),
         )
 
     # -- sklearn API ----------------------------------------------------------
@@ -119,7 +132,18 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
         Xva_t = torch.tensor(Xva, device=self.device_)
         yva_t = torch.tensor(yva, dtype=torch.long, device=self.device_)
 
-        self.model_ = self._build_model(n_features, n_out).to(self.device_)
+        self.model_ = self._build_model(n_features, n_out, Xtr).to(self.device_)
+
+        # optional output-bias init to natural-class log-odds (binary case), to avoid
+        # wasting early epochs pushing predictions down toward a tiny positive rate
+        if self.init_output_bias_to_log_odds and n_out == 2 and hasattr(self.model_.output, 'bias'):
+            pi = float(np.clip(ytr.mean(), 1e-6, 1 - 1e-6))
+            b0 = float(np.log(pi / (1.0 - pi)))
+            with torch.no_grad():
+                self.model_.output.bias.zero_()
+                self.model_.output.bias[:, 1] = b0
+                self.model_.output.bias[:, 0] = -b0
+
         opt = torch.optim.AdamW(self.model_.parameters(), lr=self.lr, weight_decay=self.weight_decay)
 
         k = self.k
@@ -130,16 +154,26 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
             Bcur = logits.shape[0]
             flat_logits = logits.reshape(-1, n_out)
             flat_targets = targets.unsqueeze(1).expand(Bcur, k).reshape(-1)
+            if self.loss == 'focal':
+                # multiclass focal loss on raw logits, mean loss per k-head (NOT averaging preds)
+                ce = F.cross_entropy(flat_logits, flat_targets, weight=self._class_w, reduction='none')
+                p_t = torch.exp(-ce)
+                return (((1.0 - p_t) ** self.focal_gamma) * ce).mean()
             return F.cross_entropy(flat_logits, flat_targets, weight=self._class_w)
 
         @torch.no_grad()
-        def val_ensemble_logloss():
+        def val_ensemble_metric():
             self.model_.eval()
             logits = self.model_(Xva_t)                       # (N, k, C)
-            probs = F.softmax(logits, dim=-1).mean(dim=1)     # avg PROBS over k
-            probs = probs.clamp_min(1e-12)
-            nll = F.nll_loss(probs.log(), yva_t).item()
-            return nll
+            probs = F.softmax(logits, dim=-1).mean(dim=1).clamp_min(1e-12)  # avg PROBS over k
+            if self.early_stop_metric == 'pr_auc':
+                # maximize average precision on the positive class -> minimize negative
+                from sklearn.metrics import average_precision_score
+                y_true = (yva_t.detach().cpu().numpy() == 1).astype(int)
+                if y_true.sum() == 0 or y_true.sum() == len(y_true):
+                    return float('nan')
+                return -average_precision_score(y_true, probs[:, 1].detach().cpu().numpy())
+            return F.nll_loss(probs.log(), yva_t).item()
 
         best = float('inf'); best_state = None; wait = 0
         gen = torch.Generator(device='cpu').manual_seed(self.random_state)
@@ -154,10 +188,10 @@ class TabMClassifier(BaseEstimator, ClassifierMixin):
                 loss = criterion(logits, yb)                  # MEAN loss over b*k
                 opt.zero_grad(); loss.backward(); opt.step()
 
-            vloss = val_ensemble_logloss()
+            vloss = val_ensemble_metric()
             if self.verbose:
-                print(f'epoch {epoch} val_ensemble_logloss={vloss:.4f}')
-            if vloss < best - 1e-4:
+                print(f'epoch {epoch} val_metric({self.early_stop_metric})={vloss:.4f}')
+            if vloss == vloss and vloss < best - 1e-4:   # skip NaN
                 best = vloss
                 best_state = {kk: vv.detach().clone() for kk, vv in self.model_.state_dict().items()}
                 wait = 0
