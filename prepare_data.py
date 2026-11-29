@@ -219,7 +219,10 @@ def prepare(
     test_size: float = 0.30,
     val_frac_of_temp: float = 0.50,
     column_map: dict | None = None,
+    under_40_only: bool = False,
 ) -> PrepResult:
+
+    UNDER_40_CATEGORIES = ['18-24', '25-29', '30-34', '35-39']
     data_path = Path(data_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -231,6 +234,12 @@ def prepare(
     if column_map:
         # compatible-not-exact: rename source columns -> canonical names (extra cols ignored)
         raw = raw.rename(columns={k: v for k, v in column_map.items() if k in raw.columns})
+
+    n_rows_before_age_filter = len(raw)
+    if under_40_only and 'Age_Category' in raw.columns:
+        # match project scope: keep only under-40 respondents
+        raw = raw[raw['Age_Category'].astype(str).str.strip().isin(UNDER_40_CATEGORIES)].copy()
+        print(f'under-40 filter: {n_rows_before_age_filter} -> {len(raw)} rows')
 
     raw_file_sha256 = hashlib.sha256(data_path.read_bytes()).hexdigest()
 
@@ -349,6 +358,8 @@ def main(argv=None) -> int:
     p.add_argument('--target', choices=['risk', 'heart_disease'], default='risk')
     p.add_argument('--no-drop-leakage-features', action='store_true')
     p.add_argument('--random-state', type=int, default=RANDOM_STATE)
+    p.add_argument('--under-40', action='store_true',
+                   help='filter to Age_Category in 18-24/25-29/30-34/35-39 (under 40)')
     p.add_argument('--map', default=None,
                    help='JSON object mapping source column names -> canonical names '
                         '(compatible-not-exact; extra columns ignored; category strings '
@@ -358,7 +369,8 @@ def main(argv=None) -> int:
     column_map = json.loads(args.map) if args.map else None
     res = prepare(args.data_path, args.out_dir, target=args.target,
                   drop_leakage_features=not args.no_drop_leakage_features,
-                  random_state=args.random_state, column_map=column_map)
+                  random_state=args.random_state, column_map=column_map,
+                  under_40_only=args.under_40)
     print(json.dumps(res.meta, indent=2))
     print(f"\nSaved artefacts to {args.out_dir}/")
     print("leakage_audit:", json.dumps(res.meta['leakage_audit'], indent=2))
