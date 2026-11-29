@@ -1,0 +1,12 @@
+scope,model,n_test,pos,acc,high_or_pos_auc,pr_auc,brier,ece,precision_pos,recall_pos,f1_pos,cv_mean,cv_sd,rank,notes
+circular_3class_risk,Random Forest,10978,136,0.9880,0.7918,,0.01572,0.0499,1.000,0.272,0.409,0.9892,0.0006,1.0,class_weight=balanced;circular;High-recall=.272
+circular_3class_risk,SVM,10978,136,0.9378,0.7966,,0.02632,0.0646,,0.037,,0.9311,0.0059,5.0,linear SGDClassifier modified_huber;not kernel SVM;circular
+circular_3class_risk,XGBoost,10978,136,0.9832,0.7782,,0.01634,0.0358,,0.287,,0.9864,0.0006,2.8,class_weight;circular
+circular_3class_risk,TabNet Baseline,10978,136,0.9879,0.8080,,0.00935,0.0034,,0.257,,0.9861,0.0016,2.9,in-training ClassificationSMOTE p=0.2;circular
+circular_3class_risk,Better TabNet,10978,136,0.9856,0.7801,,0.01078,0.0043,,0.169,,0.9859,0.0016,3.3,unweighted->weights=0 balanced;circular;not better than RF
+circular_3class_risk,TabM,10978,136,0.9731,0.8214,,0.02858,0.0894,,0.338,,,,,class_weight=balanced;num_embeddings=none;CPU;no CV;circular
+circular_3class_risk,TabPack,10978,136,0.9893,0.8439,,0.00910,0.0029,0.272,0.272,0.272,,,,unweighted;n_models=8;max_epochs=30;extra_set=X_val;no CV;circular
+noncircular_under40_HD,Random Forest,10978,102,0.9821,0.7308,0.0432,0.00912,,0.088,0.098,0.093,,,,under-40;observed Heart_Disease;unweighted;t_val=0.0908
+noncircular_under40_HD,CatBoost,10978,102,0.9702,0.7565,0.0732,0.00897,,0.066,0.167,0.094,,,,unweighted;t_val=0.0412;early_stopping_rounds=20
+noncircular_under40_HD,LightGBM,10978,102,0.9663,0.6558,0.0402,0.00925,,0.059,0.177,0.089,,,,unweighted;min_child_samples=10;t_val=0.0070
+noncircular_under40_HD,BLEND,10978,102,0.9826,0.7517,0.0611,0.00901,,0.106,0.118,0.112,,,,mean-prob RF+CatBoost+LightGBM;t_val=0.0561;not rigorous OOF
