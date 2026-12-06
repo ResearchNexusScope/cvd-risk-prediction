@@ -1,0 +1,134 @@
+OUTPUT: <repo>\results\retrain_gpu_full_seed123_20261205_154000
+
+START Random Forest 2026-12-05T19:13:44.088613
+COMPLETE {"model": "Random Forest", "precision": 0.2717506631299735, "recall": 0.5469834490122798, "f1": 0.36310473152578415, "average_precision": 0.2944324200596084, "roc_auc": 0.8305608620944831, "brier": 0.13147155040278324, "threshold": 0.5891164054473521, "tn": 37080, "fp": 5491, "fn": 1697, "tp": 2049, "training_seconds": 12.51600000000326}
+
+START SGD SVM 2026-12-05T19:13:57.683567
+COMPLETE {"model": "SGD SVM", "precision": 0.26731217060914325, "recall": 0.5822210357714895, "f1": 0.3664006719865603, "average_precision": 0.30317221779692705, "roc_auc": 0.8348954504984939, "brier": 0.18344143927516743, "threshold": 0.6540527216922638, "tn": 36593, "fp": 5978, "fn": 1565, "tp": 2181, "training_seconds": 1.312000000005355}
+
+START XGBoost 2026-12-05T19:13:59.088401
+COMPLETE {"model": "XGBoost", "precision": 0.2958098811757348, "recall": 0.5050720768820075, "f1": 0.37310195227765725, "average_precision": 0.3053441397244677, "roc_auc": 0.835965118565846, "brier": 0.16170984506607056, "threshold": 0.7134457230567932, "tn": 38067, "fp": 4504, "fn": 1854, "tp": 1892, "training_seconds": 1.6410000000032596}
+
+START CatBoost 2026-12-05T19:14:00.921637
+COMPLETE {"model": "CatBoost", "precision": 0.27138279516884395, "recall": 0.5878270154831821, "f1": 0.3713322091062395, "average_precision": 0.31111108437948876, "roc_auc": 0.8382877796074804, "brier": 0.06357327945815415, "threshold": 0.15843886891987274, "tn": 36659, "fp": 5912, "fn": 1544, "tp": 2202, "training_seconds": 5.687000000005355}
+
+START LightGBM 2026-12-05T19:14:06.720639
+COMPLETE {"model": "LightGBM", "precision": 0.2845086539836933, "recall": 0.5309663641217298, "f1": 0.3704945515507125, "average_precision": 0.30521293093140384, "roc_auc": 0.8353787453698626, "brier": 0.06392977114582984, "threshold": 0.17935623315665675, "tn": 37569, "fp": 5002, "fn": 1757, "tp": 1989, "training_seconds": 2.0309999999881256}
+
+START TabNet Baseline 2026-12-05T19:14:09.263138
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\abstract_model.py:82: UserWarning: Device used : cuda
+  warnings.warn(f"Device used : {self.device}")
+epoch 0  | loss: 0.29024 | stop_logloss: 0.24917 |  0:00:12s
+epoch 10 | loss: 0.2291  | stop_logloss: 0.22572 |  0:01:49s
+epoch 20 | loss: 0.22653 | stop_logloss: 0.22382 |  0:03:21s
+epoch 30 | loss: 0.22597 | stop_logloss: 0.22366 |  0:04:55s
+epoch 40 | loss: 0.22573 | stop_logloss: 0.2231  |  0:06:27s
+epoch 50 | loss: 0.22499 | stop_logloss: 0.22256 |  0:08:10s
+epoch 60 | loss: 0.22487 | stop_logloss: 0.22149 |  0:09:35s
+epoch 70 | loss: 0.22398 | stop_logloss: 0.22179 |  0:11:13s
+Stop training because you reached max_epochs = 80 with best_epoch = 74 and best_stop_logloss = 0.22149
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+<repo>\.venv\Lib\site-packages\torch\utils\data\_utils\collate.py:288: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return collate([torch.as_tensor(b) for b in batch], collate_fn_map=collate_fn_map)
+COMPLETE {"model": "TabNet Baseline", "precision": 0.28131741694232704, "recall": 0.5221569674319274, "f1": 0.36564164875221983, "average_precision": 0.3045583287553754, "roc_auc": 0.835231198135465, "brier": 0.0639057531952858, "threshold": 0.17925311625003815, "tn": 37574, "fp": 4997, "fn": 1790, "tp": 1956, "training_seconds": 772.4070000000065}
+
+START Better TabNet 2026-12-05T19:27:03.937552
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\abstract_model.py:82: UserWarning: Device used : cuda
+  warnings.warn(f"Device used : {self.device}")
+epoch 0  | loss: 0.39017 | stop_logloss: 0.26444 |  0:00:10s
+epoch 10 | loss: 0.23171 | stop_logloss: 0.22903 |  0:01:28s
+epoch 20 | loss: 0.22789 | stop_logloss: 0.22774 |  0:02:41s
+epoch 30 | loss: 0.22523 | stop_logloss: 0.22461 |  0:04:02s
+epoch 40 | loss: 0.22397 | stop_logloss: 0.2238  |  0:05:21s
+epoch 50 | loss: 0.22308 | stop_logloss: 0.22322 |  0:06:43s
+epoch 60 | loss: 0.22315 | stop_logloss: 0.22387 |  0:08:03s
+epoch 70 | loss: 0.22215 | stop_logloss: 0.22313 |  0:09:22s
+
+Early stopping occurred at epoch 74 with best_epoch = 54 and best_stop_logloss = 0.22212
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+COMPLETE {"model": "Better TabNet", "precision": 0.28905249679897566, "recall": 0.48211425520555257, "f1": 0.361416850110066, "average_precision": 0.30328665923035447, "roc_auc": 0.8330536136590531, "brier": 0.06404852122068405, "threshold": 0.1981605589389801, "tn": 38129, "fp": 4442, "fn": 1940, "tp": 1806, "training_seconds": 601.5629999999946}
+
+START TabM 2026-12-05T19:37:07.623264
+epoch 0 val_metric(logloss)=0.4869
+epoch 1 val_metric(logloss)=0.5429
+epoch 2 val_metric(logloss)=0.5100
+epoch 3 val_metric(logloss)=0.5009
+epoch 4 val_metric(logloss)=0.5481
+epoch 5 val_metric(logloss)=0.5484
+epoch 6 val_metric(logloss)=0.4834
+epoch 7 val_metric(logloss)=0.5169
+epoch 8 val_metric(logloss)=0.4578
+epoch 9 val_metric(logloss)=0.5058
+epoch 10 val_metric(logloss)=0.4835
+epoch 11 val_metric(logloss)=0.5328
+epoch 12 val_metric(logloss)=0.4578
+epoch 13 val_metric(logloss)=0.5275
+epoch 14 val_metric(logloss)=0.4852
+epoch 15 val_metric(logloss)=0.4748
+epoch 16 val_metric(logloss)=0.5029
+epoch 17 val_metric(logloss)=0.5053
+epoch 18 val_metric(logloss)=0.4389
+epoch 19 val_metric(logloss)=0.5145
+epoch 20 val_metric(logloss)=0.4939
+epoch 21 val_metric(logloss)=0.5106
+epoch 22 val_metric(logloss)=0.4643
+epoch 23 val_metric(logloss)=0.4636
+epoch 24 val_metric(logloss)=0.5103
+epoch 25 val_metric(logloss)=0.4533
+epoch 26 val_metric(logloss)=0.4672
+epoch 27 val_metric(logloss)=0.4883
+epoch 28 val_metric(logloss)=0.5487
+epoch 29 val_metric(logloss)=0.4925
+epoch 30 val_metric(logloss)=0.4676
+epoch 31 val_metric(logloss)=0.4911
+epoch 32 val_metric(logloss)=0.4474
+epoch 33 val_metric(logloss)=0.4890
+epoch 34 val_metric(logloss)=0.5148
+epoch 35 val_metric(logloss)=0.4754
+epoch 36 val_metric(logloss)=0.5004
+epoch 37 val_metric(logloss)=0.4449
+epoch 38 val_metric(logloss)=0.4629
+COMPLETE {"model": "TabM", "precision": 0.2701427842937277, "recall": 0.5656700480512546, "f1": 0.3656600517687662, "average_precision": 0.31093820980575787, "roc_auc": 0.8378623886933751, "brier": 0.148939847946167, "threshold": 0.6461436748504639, "tn": 36846, "fp": 5725, "fn": 1627, "tp": 2119, "training_seconds": 52.51500000001397}
+
+START TabPack 2026-12-05T19:38:00.486863
+
+         training          |        models        |         best       
+    time | epoch |   loss  |  finished | running  |    model | ensemble
+-----------------------------------------------------------------------
+00:00:03 |     1 |  0.331  |         0 |       8  |   0.2217 |   0.2216
+00:00:06 |     2 |  0.233  |         0 |       8  |   0.2214 |   0.2210
+00:00:09 |     3 |  0.224  |         0 |       8  |   0.2211 |   0.2207
+00:00:12 |     4 |  0.222  |         0 |       8  |   0.2211 |   0.2207
+00:00:15 |     5 |  0.220  |         0 |       8  |   0.2208 |   0.2206
+00:00:18 |     6 |  0.218  |         0 |       8  |   0.2208 |   0.2206
+00:00:21 |     7 |  0.215  |         0 |       8  |   0.2208 |   0.2205
+00:00:24 |     8 |  0.211  |         0 |       8  |   0.2208 |   0.2205
+00:00:27 |     9 |  0.207  |         0 |       8  |   0.2208 |   0.2204
+00:00:31 |    10 |  0.203  |         0 |       8  |   0.2207 |   0.2204
+00:00:34 |    11 |  0.200  |         0 |       8  |   0.2207 |   0.2203
+00:00:37 |    12 |  0.197  |         0 |       8  |   0.2205 |   0.2203
+00:00:40 |    13 |  0.194  |         0 |       8  |   0.2204 |   0.2203
+00:00:43 |    14 |  0.192  |         0 |       8  |   0.2204 |   0.2203
+00:00:46 |    15 |  0.190  |         0 |       8  |   0.2204 |   0.2203
+00:00:49 |    16 |  0.188  |         0 |       8  |   0.2203 |   0.2203
+00:00:52 |    17 |  0.186  |         0 |       8  |   0.2203 |   0.2203
+00:00:55 |    18 |  0.183  |         2 |       6  |   0.2203 |   0.2203
+00:00:58 |    19 |  0.199  |         2 |       6  |   0.2203 |   0.2203
+00:01:00 |    20 |  0.196  |         2 |       6  |   0.2203 |   0.2203
+00:01:02 |    21 |  0.193  |         2 |       6  |   0.2203 |   0.2203
+00:01:05 |    22 |  0.190  |         5 |       3  |   0.2203 |   0.2203
+00:01:06 |    23 |  0.210  |         5 |       3  |   0.2203 |   0.2202
+00:01:08 |    24 |  0.208  |         6 |       2  |   0.2203 |   0.2202
+00:01:10 |    25 |  0.219  |         6 |       2  |   0.2203 |   0.2202
+00:01:12 |    26 |  0.219  |         6 |       2  |   0.2203 |   0.2202
+00:01:14 |    27 |  0.219  |         6 |       2  |   0.2203 |   0.2202
+00:01:16 |    28 |  0.219  |         6 |       2  |   0.2203 |   0.2202
+00:01:17 |    29 |  0.218  |         7 |       1  |   0.2203 |   0.2202
+00:01:19 |    30 |  0.219  |         8 |       0  |   0.2203 |   0.2202
+COMPLETE {"model": "TabPack", "precision": 0.2953619554998433, "recall": 0.50320341697811, "f1": 0.3722353870458136, "average_precision": 0.3125610923062213, "roc_auc": 0.8394467429262328, "brier": 0.06349635124206543, "threshold": 0.19015362858772278, "tn": 38074, "fp": 4497, "fn": 1861, "tp": 1885, "training_seconds": 79.81299999999464}
+
+START Tree Ensemble 2026-12-05T19:39:20.617389
+COMPLETE {"model": "Tree Ensemble", "precision": 0.29725440406284714, "recall": 0.5, "f1": 0.37284761620384194, "average_precision": 0.31064426684031715, "roc_auc": 0.8368803509975602, "brier": 0.07087507744579784, "threshold": 0.3334264487911606, "tn": 38143, "fp": 4428, "fn": 1873, "tp": 1873, "training_seconds": 0.0}
+ALL MODELS COMPLETE: <repo>\results\retrain_gpu_full_seed123_20261205_154000

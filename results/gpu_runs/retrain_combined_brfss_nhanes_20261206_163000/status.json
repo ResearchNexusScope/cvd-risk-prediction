@@ -1,0 +1,20 @@
+{
+  "started": "2026-12-06T12:49:53.927840",
+  "output": "<repo>\\results\\retrain_combined_brfss_nhanes_20261206_163000",
+  "target": "observed Heart_Disease, under 40",
+  "device": "cuda",
+  "seed": 123,
+  "models": {
+    "Random Forest": "pending",
+    "SGD SVM": "pending",
+    "XGBoost": "pending",
+    "CatBoost": "pending",
+    "LightGBM": "pending",
+    "TabNet Baseline": "pending",
+    "Better TabNet": "pending",
+    "TabM": "pending",
+    "TabPack": "pending",
+    "Tree Ensemble": "pending"
+  },
+  "errors": {}
+}

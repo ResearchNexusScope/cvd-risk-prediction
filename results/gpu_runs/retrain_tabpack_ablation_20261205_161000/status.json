@@ -1,0 +1,40 @@
+{
+  "started": "2026-12-05T19:49:21.904410",
+  "output": "<repo>\\results\\retrain_tabpack_ablation_20261205_161000",
+  "target": "observed Heart_Disease, under 40",
+  "device": "cuda",
+  "seed": 123,
+  "models": {
+    "Random Forest": "complete",
+    "SGD SVM": "complete",
+    "XGBoost": "complete",
+    "CatBoost": "complete",
+    "LightGBM": "complete",
+    "TabNet Baseline": "complete",
+    "Better TabNet": "complete",
+    "TabM": "complete",
+    "TabPack": "complete",
+    "Tree Ensemble": "complete"
+  },
+  "errors": {},
+  "sizes": {
+    "train": 216141,
+    "validation": 46316,
+    "test": 46317,
+    "test_positive": 3746
+  },
+  "versions": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "torch": "2.11.0+cu128",
+    "xgboost": "3.2.0",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "pytorch-tabnet": "4.1.0",
+    "tabm": "0.0.3",
+    "tabpackage": "0.0.1"
+  },
+  "finished": "2026-12-05T20:17:15.180649"
+}

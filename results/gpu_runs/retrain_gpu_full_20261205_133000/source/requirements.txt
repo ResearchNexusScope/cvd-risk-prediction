@@ -1,0 +1,23 @@
+# Minimum versions; NOT a full lock. For reproducible builds, install then `pip freeze`.
+# torch: install CPU-only or CUDA build appropriate for your machine.
+# >=1.3 for pytorch-tabnet; TabPack requires torch>=2.7.1,<3. We require the stricter.
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+scipy>=1.10
+joblib>=1.3
+xgboost>=2.0
+catboost>=1.2
+lightgbm>=4.0
+pytorch-tabnet>=4.0
+tabm>=0.1
+tabpackage[sklearn]>=0.0.2
+torch>=2.7.1,<3
+shap>=0.44
+scikit-posthocs>=0.10
+matplotlib>=3.7
+seaborn>=0.12
+nbformat>=5.9
+nbconvert>=7.0
+jupyter
+pytest>=7

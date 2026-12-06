@@ -1,0 +1,4 @@
+OUTPUT: <repo>\results\retrain_combined_brfss_nhanes_20261206_163000
+<repo>\prepare_data.py:230: DtypeWarning: Columns (0: Heart_Disease, 1: Diabetes, 2: Skin_Cancer, 3: Other_Cancer, 4: Depression, 5: Arthritis, 6: Smoking_History, 7: Exercise, 8: General_Health, 11: Sex, 12: Checkup) have mixed types. Specify dtype option on import or set low_memory=False.
+  raw = pd.read_csv(data_path)
+under-40 filter: 315241 -> 75219 rows

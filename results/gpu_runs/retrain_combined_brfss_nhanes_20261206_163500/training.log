@@ -1,0 +1,169 @@
+OUTPUT: <repo>\results\retrain_combined_brfss_nhanes_20261206_163500
+<repo>\prepare_data.py:230: DtypeWarning: Columns (1: Diabetes, 2: Skin_Cancer, 3: Other_Cancer, 4: Depression, 5: Arthritis, 6: Smoking_History, 7: Exercise, 8: General_Health, 11: Sex, 12: Checkup) have mixed types. Specify dtype option on import or set low_memory=False.
+  raw = pd.read_csv(data_path)
+under-40 filter: 313063 -> 74605 rows
+
+START Random Forest 2026-12-06T12:51:06.678561
+COMPLETE {"model": "Random Forest", "precision": 0.7953488372093023, "recall": 0.6107142857142858, "f1": 0.6909090909090909, "average_precision": 0.6709752496624013, "roc_auc": 0.8840148212158111, "brier": 0.01820833350426792, "threshold": 0.5644363819304685, "tn": 10867, "fp": 44, "fn": 109, "tp": 171, "training_seconds": 2.1089999999967404}
+
+START SGD SVM 2026-12-06T12:51:09.113917
+COMPLETE {"model": "SGD SVM", "precision": 0.6258992805755396, "recall": 0.6214285714285714, "f1": 0.6236559139784946, "average_precision": 0.4544397866757832, "roc_auc": 0.8863114877515482, "brier": 0.16575519997262234, "threshold": 0.9976881975723849, "tn": 10807, "fp": 104, "fn": 106, "tp": 174, "training_seconds": 0.25}
+
+START XGBoost 2026-12-06T12:51:09.417728
+COMPLETE {"model": "XGBoost", "precision": 0.7972350230414746, "recall": 0.6178571428571429, "f1": 0.6961770623742455, "average_precision": 0.6557407801380781, "roc_auc": 0.8656840410071095, "brier": 0.025034673511981964, "threshold": 0.9260433316230774, "tn": 10867, "fp": 44, "fn": 107, "tp": 173, "training_seconds": 0.6410000000032596}
+
+START CatBoost 2026-12-06T12:51:10.176309
+COMPLETE {"model": "CatBoost", "precision": 0.821256038647343, "recall": 0.6071428571428571, "f1": 0.6981519507186859, "average_precision": 0.6979117428045689, "roc_auc": 0.9019097699569241, "brier": 0.011067310579637763, "threshold": 0.5334108058812614, "tn": 10874, "fp": 37, "fn": 110, "tp": 170, "training_seconds": 1.4679999999934807}
+
+START LightGBM 2026-12-06T12:51:11.707937
+COMPLETE {"model": "LightGBM", "precision": 0.7962085308056872, "recall": 0.6, "f1": 0.6843177189409368, "average_precision": 0.6706826952190293, "roc_auc": 0.8838180996896972, "brier": 0.01171465529490294, "threshold": 0.30664737455522295, "tn": 10868, "fp": 43, "fn": 112, "tp": 168, "training_seconds": 0.7660000000032596}
+
+START TabNet Baseline 2026-12-06T12:51:12.662710
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\abstract_model.py:82: UserWarning: Device used : cuda
+  warnings.warn(f"Device used : {self.device}")
+epoch 0  | loss: 0.10997 | stop_logloss: 0.10873 |  0:00:03s
+epoch 10 | loss: 0.05989 | stop_logloss: 0.05985 |  0:00:26s
+epoch 20 | loss: 0.05581 | stop_logloss: 0.05675 |  0:00:49s
+epoch 30 | loss: 0.05686 | stop_logloss: 0.05437 |  0:01:16s
+epoch 40 | loss: 0.05628 | stop_logloss: 0.05774 |  0:01:38s
+epoch 50 | loss: 0.05464 | stop_logloss: 0.0545  |  0:02:03s
+epoch 60 | loss: 0.05405 | stop_logloss: 0.05334 |  0:02:26s
+epoch 70 | loss: 0.05402 | stop_logloss: 0.05405 |  0:02:49s
+Stop training because you reached max_epochs = 80 with best_epoch = 68 and best_stop_logloss = 0.05198
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+<repo>\.venv\Lib\site-packages\torch\utils\data\_utils\collate.py:288: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return collate([torch.as_tensor(b) for b in batch], collate_fn_map=collate_fn_map)
+COMPLETE {"model": "TabNet Baseline", "precision": 0.7935779816513762, "recall": 0.6178571428571429, "f1": 0.6947791164658634, "average_precision": 0.6652760720849162, "roc_auc": 0.8846357542192022, "brier": 0.011340565048158169, "threshold": 0.5082347989082336, "tn": 10866, "fp": 45, "fn": 107, "tp": 173, "training_seconds": 195.29699999999139}
+
+START Better TabNet 2026-12-06T12:54:28.774754
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\abstract_model.py:82: UserWarning: Device used : cuda
+  warnings.warn(f"Device used : {self.device}")
+epoch 0  | loss: 0.51524 | stop_logloss: 0.11445 |  0:00:02s
+epoch 10 | loss: 0.06322 | stop_logloss: 0.06365 |  0:00:20s
+epoch 20 | loss: 0.05818 | stop_logloss: 0.05526 |  0:00:40s
+epoch 30 | loss: 0.05568 | stop_logloss: 0.05335 |  0:00:59s
+epoch 40 | loss: 0.05366 | stop_logloss: 0.05367 |  0:01:17s
+epoch 50 | loss: 0.05321 | stop_logloss: 0.05514 |  0:01:35s
+epoch 60 | loss: 0.05307 | stop_logloss: 0.05128 |  0:01:57s
+epoch 70 | loss: 0.05332 | stop_logloss: 0.05448 |  0:02:17s
+epoch 80 | loss: 0.05144 | stop_logloss: 0.0546  |  0:02:37s
+
+Early stopping occurred at epoch 80 with best_epoch = 60 and best_stop_logloss = 0.05128
+<repo>\.venv\Lib\site-packages\pytorch_tabnet\callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+COMPLETE {"model": "Better TabNet", "precision": 0.7935779816513762, "recall": 0.6178571428571429, "f1": 0.6947791164658634, "average_precision": 0.6711427560351688, "roc_auc": 0.8737620618772668, "brier": 0.01158524677157402, "threshold": 0.6050818562507629, "tn": 10866, "fp": 45, "fn": 107, "tp": 173, "training_seconds": 159.39100000000326}
+
+START TabM 2026-12-06T12:57:08.985300
+epoch 0 val_metric(logloss)=0.2546
+epoch 1 val_metric(logloss)=0.3642
+epoch 2 val_metric(logloss)=0.2445
+epoch 3 val_metric(logloss)=0.2812
+epoch 4 val_metric(logloss)=0.3032
+epoch 5 val_metric(logloss)=0.2563
+epoch 6 val_metric(logloss)=0.2336
+epoch 7 val_metric(logloss)=0.2472
+epoch 8 val_metric(logloss)=0.2766
+epoch 9 val_metric(logloss)=0.2663
+epoch 10 val_metric(logloss)=0.2457
+epoch 11 val_metric(logloss)=0.2532
+epoch 12 val_metric(logloss)=0.2291
+epoch 13 val_metric(logloss)=0.2265
+epoch 14 val_metric(logloss)=0.2512
+epoch 15 val_metric(logloss)=0.2364
+epoch 16 val_metric(logloss)=0.2815
+epoch 17 val_metric(logloss)=0.2790
+epoch 18 val_metric(logloss)=0.2041
+epoch 19 val_metric(logloss)=0.1927
+epoch 20 val_metric(logloss)=0.2709
+epoch 21 val_metric(logloss)=0.2414
+epoch 22 val_metric(logloss)=0.2228
+epoch 23 val_metric(logloss)=0.2461
+epoch 24 val_metric(logloss)=0.2673
+epoch 25 val_metric(logloss)=0.2046
+epoch 26 val_metric(logloss)=0.2587
+epoch 27 val_metric(logloss)=0.2416
+epoch 28 val_metric(logloss)=0.2106
+epoch 29 val_metric(logloss)=0.2369
+epoch 30 val_metric(logloss)=0.2207
+epoch 31 val_metric(logloss)=0.2336
+epoch 32 val_metric(logloss)=0.2065
+epoch 33 val_metric(logloss)=0.1955
+epoch 34 val_metric(logloss)=0.2615
+epoch 35 val_metric(logloss)=0.2425
+epoch 36 val_metric(logloss)=0.2077
+epoch 37 val_metric(logloss)=0.2168
+epoch 38 val_metric(logloss)=0.2588
+epoch 39 val_metric(logloss)=0.2222
+COMPLETE {"model": "TabM", "precision": 0.7972350230414746, "recall": 0.6178571428571429, "f1": 0.6961770623742455, "average_precision": 0.7010343578469783, "roc_auc": 0.9044520929075508, "brier": 0.046863872557878494, "threshold": 0.9056695103645325, "tn": 10867, "fp": 44, "fn": 107, "tp": 173, "training_seconds": 15.062000000005355}
+
+START TabPack 2026-12-06T12:57:24.141712
+
+         training          |        models        |         best       
+    time | epoch |   loss  |  finished | running  |    model | ensemble
+-----------------------------------------------------------------------
+00:00:01 |     1 |  0.350  |         0 |      16  |   0.0565 |   0.0548
+00:00:03 |     2 |  0.144  |         0 |      16  |   0.0511 |   0.0507
+00:00:05 |     3 |  0.091  |         0 |      16  |   0.0500 |   0.0496
+00:00:07 |     4 |  0.075  |         0 |      16  |   0.0499 |   0.0493
+00:00:08 |     5 |  0.068  |         0 |      16  |   0.0499 |   0.0492
+00:00:10 |     6 |  0.063  |         0 |      16  |   0.0499 |   0.0489
+00:00:12 |     7 |  0.059  |         0 |      16  |   0.0499 |   0.0489
+00:00:14 |     8 |  0.056  |         0 |      16  |   0.0495 |   0.0488
+00:00:16 |     9 |  0.054  |         0 |      16  |   0.0495 |   0.0488
+00:00:17 |    10 |  0.052  |         0 |      16  |   0.0494 |   0.0488
+00:00:19 |    11 |  0.050  |         0 |      16  |   0.0494 |   0.0488
+00:00:21 |    12 |  0.048  |         0 |      16  |   0.0494 |   0.0487
+00:00:23 |    13 |  0.047  |         0 |      16  |   0.0494 |   0.0487
+00:00:24 |    14 |  0.046  |         0 |      16  |   0.0494 |   0.0487
+00:00:26 |    15 |  0.044  |         0 |      16  |   0.0494 |   0.0487
+00:00:28 |    16 |  0.043  |         0 |      16  |   0.0494 |   0.0486
+00:00:30 |    17 |  0.042  |         0 |      16  |   0.0494 |   0.0485
+00:00:32 |    18 |  0.041  |         0 |      16  |   0.0494 |   0.0485
+00:00:33 |    19 |  0.040  |         0 |      16  |   0.0494 |   0.0484
+00:00:35 |    20 |  0.039  |         1 |      15  |   0.0494 |   0.0484
+00:00:37 |    21 |  0.039  |         2 |      14  |   0.0494 |   0.0484
+00:00:38 |    22 |  0.040  |         2 |      14  |   0.0494 |   0.0483
+00:00:40 |    23 |  0.039  |         3 |      13  |   0.0494 |   0.0483
+00:00:41 |    24 |  0.039  |         3 |      13  |   0.0494 |   0.0483
+00:00:43 |    25 |  0.039  |         5 |      11  |   0.0494 |   0.0483
+00:00:44 |    26 |  0.041  |         6 |      10  |   0.0494 |   0.0482
+00:00:45 |    27 |  0.044  |         7 |       9  |   0.0494 |   0.0482
+00:00:46 |    28 |  0.046  |         7 |       9  |   0.0494 |   0.0482
+00:00:47 |    29 |  0.045  |         7 |       9  |   0.0494 |   0.0482
+00:00:48 |    30 |  0.045  |         7 |       9  |   0.0494 |   0.0482
+00:00:49 |    31 |  0.044  |         9 |       7  |   0.0494 |   0.0482
+00:00:50 |    32 |  0.047  |         9 |       7  |   0.0494 |   0.0482
+00:00:51 |    33 |  0.047  |         9 |       7  |   0.0494 |   0.0482
+00:00:51 |    34 |  0.047  |         9 |       7  |   0.0494 |   0.0482
+00:00:52 |    35 |  0.046  |         9 |       7  |   0.0494 |   0.0481
+00:00:53 |    36 |  0.046  |         9 |       7  |   0.0494 |   0.0481
+00:00:54 |    37 |  0.046  |        10 |       6  |   0.0494 |   0.0481
+00:00:54 |    38 |  0.046  |        10 |       6  |   0.0493 |   0.0481
+00:00:55 |    39 |  0.045  |        10 |       6  |   0.0493 |   0.0481
+00:00:56 |    40 |  0.045  |        10 |       6  |   0.0493 |   0.0481
+00:00:57 |    41 |  0.045  |        12 |       4  |   0.0493 |   0.0480
+00:00:58 |    42 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:00:58 |    43 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:00:59 |    44 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:00 |    45 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:01 |    46 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:01 |    47 |  0.050  |        12 |       4  |   0.0493 |   0.0480
+00:01:02 |    48 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:03 |    49 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:04 |    50 |  0.051  |        12 |       4  |   0.0493 |   0.0480
+00:01:05 |    51 |  0.050  |        12 |       4  |   0.0493 |   0.0480
+00:01:05 |    52 |  0.050  |        12 |       4  |   0.0493 |   0.0480
+00:01:06 |    53 |  0.050  |        12 |       4  |   0.0493 |   0.0480
+00:01:07 |    54 |  0.050  |        12 |       4  |   0.0493 |   0.0480
+00:01:08 |    55 |  0.050  |        13 |       3  |   0.0493 |   0.0480
+00:01:08 |    56 |  0.048  |        15 |       1  |   0.0493 |   0.0480
+00:01:09 |    57 |  0.051  |        15 |       1  |   0.0493 |   0.0480
+00:01:10 |    58 |  0.051  |        15 |       1  |   0.0493 |   0.0480
+00:01:11 |    59 |  0.051  |        15 |       1  |   0.0493 |   0.0480
+00:01:12 |    60 |  0.051  |        16 |       0  |   0.0493 |   0.0480
+COMPLETE {"model": "TabPack", "precision": 0.8009259259259259, "recall": 0.6178571428571429, "f1": 0.6975806451612904, "average_precision": 0.6923179236826168, "roc_auc": 0.9007107833510088, "brier": 0.011369572952389717, "threshold": 0.6355999708175659, "tn": 10868, "fp": 43, "fn": 107, "tp": 173, "training_seconds": 72.125}
+
+START Tree Ensemble 2026-12-06T12:58:36.562008
+COMPLETE {"model": "Tree Ensemble", "precision": 0.7972350230414746, "recall": 0.6178571428571429, "f1": 0.6961770623742455, "average_precision": 0.6823657209249188, "roc_auc": 0.8870247260300878, "brier": 0.011948388119478185, "threshold": 0.4236297061992595, "tn": 10867, "fp": 44, "fn": 107, "tp": 173, "training_seconds": 0.0}
+ALL MODELS COMPLETE: <repo>\results\retrain_combined_brfss_nhanes_20261206_163500

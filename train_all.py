@@ -47,13 +47,12 @@ def run(raw, output):
 
 
 def execute(raw, output):
-    torch.set_num_threads(4)
-    torch.manual_seed(42)
-    np.random.seed(42)
+    torch.manual_seed(123)
+    np.random.seed(123)
     names = ['Random Forest', 'SGD SVM', 'XGBoost', 'CatBoost', 'LightGBM',
              'TabNet Baseline', 'Better TabNet', 'TabM', 'TabPack', 'Tree Ensemble']
     status = dict(started=datetime.now().isoformat(), output=str(output.resolve()),
-                  target='observed Heart_Disease, under 40', device='cpu', seed=42,
+                  target='observed Heart_Disease, under 40', device='cuda', seed=123,
                   models={name: 'pending' for name in names}, errors={})
     rows = []
     def persist():
@@ -79,7 +78,7 @@ def execute(raw, output):
     data = prepare(raw, output / 'data', target='heart_disease', under_40_only=True)
     Xtr, Xva, Xte = [X.to_numpy(dtype=np.float32) for X in (data.X_train, data.X_val, data.X_test)]
     ytr, yva, yte = [y.to_numpy(dtype=int) for y in (data.y_train, data.y_val, data.y_test)]
-    Xfit, Xstop, yfit, ystop = train_test_split(Xtr, ytr, test_size=.15, stratify=ytr, random_state=42)
+    Xfit, Xstop, yfit, ystop = train_test_split(Xtr, ytr, test_size=.15, stratify=ytr, random_state=123)
     status['sizes'] = dict(train=len(ytr), validation=len(yva), test=len(yte), test_positive=int(yte.sum()))
     import importlib.metadata as metadata
     status['versions'] = {'python': platform.python_version()}
@@ -123,18 +122,18 @@ def execute(raw, output):
         try:
             if name == 'Random Forest':
                 model = RandomForestClassifier(n_estimators=300, max_depth=15, min_samples_split=5,
-                                               class_weight='balanced', n_jobs=4, random_state=42).fit(Xtr, ytr)
+                                               class_weight='balanced', n_jobs=4, random_state=123).fit(Xtr, ytr)
             elif name == 'SGD SVM':
                 model = SGDClassifier(loss='modified_huber', alpha=.001, class_weight='balanced',
-                                      max_iter=2000, n_jobs=4, random_state=42).fit(Xtr, ytr)
+                                      max_iter=2000, n_jobs=4, random_state=123).fit(Xtr, ytr)
             elif name == 'XGBoost':
                 from xgboost import XGBClassifier
                 model = XGBClassifier(n_estimators=400, learning_rate=.05, max_depth=6,
-                                      objective='binary:logistic', tree_method='hist', n_jobs=4, random_state=42)
+                                      objective='binary:logistic', tree_method='hist', n_jobs=4, random_state=123)
                 model.fit(Xtr, ytr, sample_weight=compute_sample_weight('balanced', ytr))
             elif name == 'CatBoost':
                 from catboost import CatBoostClassifier
-                config = dict(iterations=400, learning_rate=.05, depth=6, random_seed=42,
+                config = dict(iterations=400, learning_rate=.05, depth=6, random_seed=123,
                               thread_count=4, verbose=False, allow_writing_files=False)
                 model = CatBoostClassifier(**config).fit(Xfit, yfit, eval_set=(Xstop, ystop), early_stopping_rounds=20)
                 config['iterations'] = model.best_iteration_ + 1
@@ -142,7 +141,7 @@ def execute(raw, output):
             elif name == 'LightGBM':
                 from lightgbm import LGBMClassifier
                 model = LGBMClassifier(n_estimators=400, learning_rate=.05, num_leaves=63,
-                                       min_child_samples=10, n_jobs=4, verbosity=-1, random_state=42).fit(Xtr, ytr)
+                                       min_child_samples=10, n_jobs=4, verbosity=-1, random_state=123).fit(Xtr, ytr)
             elif name in ['TabNet Baseline', 'Better TabNet']:
                 from pytorch_tabnet.tab_model import TabNetClassifier
                 from pytorch_tabnet.augmentations import ClassificationSMOTE
@@ -151,8 +150,8 @@ def execute(raw, output):
                                          n_steps=4 if baseline else 5, gamma=1.3 if baseline else 1.5,
                                          optimizer_fn=torch.optim.Adam,
                                          optimizer_params={'lr': .002 if baseline else .001},
-                                         mask_type='sparsemax' if baseline else 'entmax', seed=42,
-                                         device_name='cpu', verbose=10)
+                                         mask_type='sparsemax' if baseline else 'entmax', seed=123,
+                                         device_name='cuda', verbose=10)
                 model.fit(Xfit, yfit, eval_set=[(Xstop, ystop)], eval_name=['stop'], eval_metric=['logloss'],
                           max_epochs=80 if baseline else 120, patience=15 if baseline else 20,
                           batch_size=512 if baseline else 1024, virtual_batch_size=128,
@@ -162,11 +161,11 @@ def execute(raw, output):
                     json.dumps(dict(model.history.history), default=float), encoding='utf-8')
             elif name == 'TabM':
                 from tabm_classifier import TabMClassifier
-                model = TabMClassifier(class_weight='balanced', max_epochs=200, patience=20,
-                                       device='cpu', verbose=1).fit(Xtr, ytr)
+                model = TabMClassifier(class_weight='balanced', max_epochs=200, patience=20, random_state=123,
+                                       device='cuda', verbose=1).fit(Xtr, ytr)
             elif name == 'TabPack':
                 from tabpack_integration import make_tabpack_classifier, tabpack_fit
-                model = make_tabpack_classifier(n_models=8, max_epochs=30, device='cpu',
+                model = make_tabpack_classifier(n_models=16, max_epochs=60, device='cuda',
                                                 print_progress=True, eval_metrics=['log_loss'],
                                                 eval_criterion_metric='log_loss')
                 tabpack_fit(model, Xfit, yfit, X_val=Xstop, y_val=ystop)
