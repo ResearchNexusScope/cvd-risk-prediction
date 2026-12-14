@@ -1,9 +1,10 @@
 # GPU retrain results (uploaded 2026-12-06)
 
 > **Honest status:** these are single-split research results, not clinical validation.
-> Raw data, models and prediction CSVs from the GPU runs are **not committed**.
-> Small sanitized artifacts (metrics/logs/status/notebooks + per-run source snapshots)
-> are in `results/gpu_runs/<run>/`. Local absolute paths from the GPU machine were redacted.
+> Trained models (`models/*.joblib`) are **not committed** (too large).
+> Raw datasets are in `datasets/`; per-run processed splits (`data/`), predictions
+> (`predictions/`), metrics/logs/status/notebooks and source snapshots are in
+> `results/gpu_runs/<run>/`. Local absolute paths from the GPU machine were redacted.
 
 ## Runs (all `device=cuda`, seed recorded below)
 
